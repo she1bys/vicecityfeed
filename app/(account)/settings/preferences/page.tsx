@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SettingsSection } from "@/components/settings/SettingsCard";
 import { ThemePicker } from "@/components/settings/ThemePicker";
 import { ThemePreview } from "@/components/settings/ThemePreview";
+import { MessageSoundToggle } from "@/components/settings/MessageSoundToggle";
 
 export const metadata: Metadata = {
   title: "Preferences",
@@ -17,7 +18,7 @@ export default function PreferencesPage() {
         <h1 className="font-display text-2xl font-extrabold tracking-tight text-white md:text-4xl">
           Preferences
         </h1>
-        <p className="mt-1 text-sm text-white/75 md:mt-2 md:text-base md:text-white/85">Make Vice City Feed look the way you like.</p>
+        <p className="mt-1 text-sm text-white/75 md:mt-2 md:text-base md:text-white/85">Make Vice City Feed look and sound the way you like.</p>
       </header>
 
       <SettingsSection
@@ -30,6 +31,10 @@ export default function PreferencesPage() {
 
       <SettingsSection title="Preview" id="theme-preview">
         <ThemePreview />
+      </SettingsSection>
+
+      <SettingsSection title="Sounds" id="sounds" description="Saved on this device.">
+        <MessageSoundToggle />
       </SettingsSection>
     </>
   );
