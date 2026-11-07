@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
   Bell,
   Bookmark,
@@ -23,6 +22,7 @@ import {
 import { Avatar } from "@/components/account/Avatar";
 import { useAccount } from "@/lib/use-account";
 import { useOpenReports, useUnreadMessages, useUnreadNotifications } from "@/lib/use-unread";
+import { useActivePath } from "@/lib/pending-nav";
 
 type Item = { href: string; label: string; Icon: LucideIcon; match: (path: string) => boolean; badge?: number; auth?: boolean };
 
@@ -32,7 +32,8 @@ type Item = { href: string; label: string; Icon: LucideIcon; match: (path: strin
  * (they use the bottom tab bar).
  */
 export function SocialNav() {
-  const pathname = usePathname();
+  // The page being opened counts as current at once (highlights on tap).
+  const pathname = useActivePath();
   const { userId, profile } = useAccount();
   const notifications = useUnreadNotifications(userId);
   const messages = useUnreadMessages(userId);

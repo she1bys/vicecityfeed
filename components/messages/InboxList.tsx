@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { BellOff, CheckCheck, Search, SquarePen, X } from "lucide-react";
 import { Avatar } from "@/components/account/Avatar";
 import { NewMessageDialog } from "@/components/messages/NewMessageDialog";
@@ -10,6 +10,7 @@ import { RelativeTime } from "@/components/social/RelativeTime";
 import { DM_RECEIVED_EVENT, DM_SENT_EVENT, type DmNotice } from "@/lib/dm-live";
 import { useIsOnline } from "@/lib/presence";
 import { usePresence } from "@/lib/use-presence";
+import { useActivePath } from "@/lib/pending-nav";
 
 export type InboxRow = {
   conversationId: string;
@@ -47,7 +48,8 @@ function InboxAvatar({ entry }: { entry: InboxRow }) {
  * Used as the Messages page and as the desktop sidebar beside a chat.
  */
 export function InboxList({ entries: serverEntries, variant }: { entries: InboxRow[]; variant: "page" | "sidebar" }) {
-  const pathname = usePathname();
+  // The page being opened counts as current at once (highlights on tap).
+  const pathname = useActivePath();
   const router = useRouter();
   const [query, setQuery] = useState("");
 

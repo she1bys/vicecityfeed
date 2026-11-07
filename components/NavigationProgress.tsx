@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { setPendingPath } from "@/lib/pending-nav";
 
 /**
  * Thin accent-coloured bar at the top of the page that starts the moment an
@@ -25,6 +26,7 @@ export function NavigationProgress() {
       if (url.origin !== window.location.origin) return;
       if (url.pathname === window.location.pathname) return;
       startedFrom.current = window.location.pathname;
+      setPendingPath(url.pathname);
       setState("loading");
     }
     document.addEventListener("click", onClick, true);
@@ -34,6 +36,7 @@ export function NavigationProgress() {
   useEffect(() => {
     if (startedFrom.current === null || startedFrom.current === pathname) return;
     startedFrom.current = null;
+    setPendingPath(null);
     // Route changed: finish the bar, then hide it.
     const finish = window.setTimeout(() => setState("done"), 0);
     const hide = window.setTimeout(() => setState("idle"), 260);
@@ -46,7 +49,10 @@ export function NavigationProgress() {
   useEffect(() => {
     if (state !== "loading") return;
     // Safety net if a navigation is cancelled or fails.
-    const timeout = window.setTimeout(() => setState("idle"), 10000);
+    const timeout = window.setTimeout(() => {
+      setPendingPath(null);
+      setState("idle");
+    }, 10000);
     return () => window.clearTimeout(timeout);
   }, [state]);
 

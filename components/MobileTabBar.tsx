@@ -2,11 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Mail, Newspaper, Search, UserRound, UsersRound } from "lucide-react";
 import { openSearch, useSearchOpen } from "@/lib/search-store";
 import { useAccount } from "@/lib/use-account";
 import { useUnreadMessages } from "@/lib/use-unread";
+import { useActivePath } from "@/lib/pending-nav";
 
 const itemClass =
   "tap-press relative flex h-full min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white";
@@ -20,7 +20,8 @@ function tone(active: boolean) {
  * iPhone home indicator using the bottom safe-area inset.
  */
 export function MobileTabBar() {
-  const pathname = usePathname();
+  // The page being opened counts as current at once (highlights on tap).
+  const pathname = useActivePath();
   const { userId, profile } = useAccount();
   const searchOpen = useSearchOpen();
   const unread = useUnreadMessages(userId);

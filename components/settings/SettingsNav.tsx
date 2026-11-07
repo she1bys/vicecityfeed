@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Palette, ShieldCheck, UserRound, UsersRound } from "lucide-react";
+import { useActivePath } from "@/lib/pending-nav";
 
 const ITEMS = [
   { href: "/settings/profile/", label: "Profile", Icon: UserRound },
@@ -13,7 +13,8 @@ const ITEMS = [
 
 /** Settings tabs: one compact row on phones, a sidebar list from md up. */
 export function SettingsNav() {
-  const pathname = usePathname();
+  // The page being opened counts as current at once (highlights on tap).
+  const pathname = useActivePath();
   return (
     <nav aria-label="Account settings">
       <ul className="grid grid-cols-[1fr_1fr_0.9fr_1.3fr] gap-1 rounded-2xl bg-surface p-1 md:flex md:flex-col md:gap-1.5 md:bg-transparent md:p-0">

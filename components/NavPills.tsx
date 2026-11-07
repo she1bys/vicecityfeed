@@ -2,8 +2,8 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { isNavActive, NAV_ITEMS } from "@/lib/site";
+import { useActivePath } from "@/lib/pending-nav";
 
 /**
  * Main sections as rectangular tabs. The selected tab is marked by a line
@@ -12,7 +12,8 @@ import { isNavActive, NAV_ITEMS } from "@/lib/site";
 const INDICATOR_BASE = 64;
 
 export function NavPills() {
-  const pathname = usePathname();
+  // The page being opened counts as current at once (highlights on tap).
+  const pathname = useActivePath();
   const rowRef = useRef<HTMLDivElement>(null);
   const [indicator, setIndicator] = useState({ x: 0, w: 0, ready: false });
 
