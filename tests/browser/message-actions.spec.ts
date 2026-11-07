@@ -803,3 +803,28 @@ test.describe('new-message banner and sound', () => {
     await theirs.close();
   });
 });
+
+test.describe('motion', () => {
+  test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+
+  test('sheets animate out (not snap), and the page is usable at once while they do', async ({ page }) => {
+    await open(page);
+    await bubble(page, FIRST).dispatchEvent('contextmenu');
+    const dialog = sheet(page);
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Reply', exact: true }).click();
+    // Still on screen, closing, and no longer blocking the page...
+    await expect(page.locator('dialog[data-closing="true"]')).toHaveCount(1);
+    expect(await page.evaluate(() => document.querySelector('dialog')?.matches(':modal'))).toBe(false);
+    await box(page).fill('Typed straight away');
+    // ...then gone.
+    await expect(page.locator('dialog')).toHaveCount(0);
+    await expect(box(page)).toHaveValue('Typed straight away');
+    await expect(page.getByText('Replying to Lucia')).toBeVisible();
+
+    // Notices fade out instead of vanishing.
+    await page.getByRole('button', { name: 'Cancel reply' }).click();
+    await expect(page.locator('[data-state="closed"]', { hasText: 'Replying to Lucia' })).toHaveCount(1);
+    await expect(page.getByText('Replying to Lucia')).toHaveCount(0);
+  });
+});

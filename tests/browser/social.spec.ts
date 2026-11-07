@@ -156,3 +156,22 @@ test('header image: fills the header on desktop, shown at full size on phones', 
   // Not shrunk to the short phone header, which would blur the grain away.
   expect(await size()).toMatch(/^1672px 320px/);
 });
+
+test('header shrinks with transforms only: its layout height never changes while scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const header = page.locator('header.header-bar');
+  const read = () =>
+    header.evaluate((el) => {
+      const logo = el.querySelector('.site-logo-mark')!.getBoundingClientRect();
+      return { layout: (el as HTMLElement).offsetHeight, transform: getComputedStyle(el).transform, logo: logo.height, bottom: el.getBoundingClientRect().bottom };
+    });
+  const top = await read();
+  await page.mouse.wheel(0, 400);
+  await expect.poll(async () => (await read()).transform).not.toBe(top.transform);
+  const scrolled = await read();
+  expect(scrolled.layout).toBe(top.layout);
+  expect(scrolled.logo).toBeLessThan(top.logo * 0.8);
+  // Visually slimmer (its bottom edge moved up) without re-laying out.
+  expect(scrolled.bottom).toBeLessThan(top.bottom - 20);
+});
