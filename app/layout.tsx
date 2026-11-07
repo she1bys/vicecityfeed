@@ -110,9 +110,13 @@ export default function RootLayout({
 
   return (
     // The boot script sets data-theme before hydration, so React must not warn.
+    // data-scroll-behavior: smooth scrolling stays for in-page links, but Next
+    // turns it off while changing pages, so a new page opens at the top at once
+    // instead of gliding up from where you were.
     <html
       lang="en"
       className={`${body.variable} ${display.variable} h-full antialiased`}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <head>

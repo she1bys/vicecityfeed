@@ -75,7 +75,7 @@ export function PostComposer({
   initialText = "",
   inline = false,
 }: PostComposerProps) {
-  const { userId, profile } = useAccount();
+  const { userId, profile, ready } = useAccount();
   const [state, action, pending] = useActionState(createPost, initial);
   const draftKey = `vcf-draft:${replyTo ?? "new"}`;
   // Restore an unsent draft (only when nothing was pre-filled). The text box
@@ -177,8 +177,7 @@ export function PostComposer({
     el.style.height = `${Math.min(el.scrollHeight, 320)}px`;
   }, [body]);
 
-  if (!userId) {
-    return (
+  const signedOutPrompt = (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-surface px-4 py-4">
         <p className="text-sm text-white/85">
           {replyTo ? "Sign in to reply." : "Join Vice City Feed to post and talk GTA VI."}
@@ -191,6 +190,20 @@ export function PostComposer({
             Join
           </Link>
         </div>
+      </div>
+  );
+
+  if (!ready || !userId) {
+    // While sign-in is being checked, signed-in visitors (CSS, from the first
+    // frame) see a placeholder the composer's size and others the sign-in
+    // prompt, so nothing jumps when the real one appears. The same structure
+    // in both states keeps the prompt's elements in place.
+    return (
+      <div>
+        {!ready ? (
+          <div aria-hidden className="signed-in-only skeleton rounded-2xl" style={{ height: replyTo ? 163 : inline ? 195 : 140 }} />
+        ) : null}
+        <div className={!ready ? "signed-out-only" : undefined}>{signedOutPrompt}</div>
       </div>
     );
   }

@@ -53,10 +53,13 @@ export const THEME_CSS = THEMES.map((theme) =>
 /**
  * Runs in <head> before first paint so the saved theme never flashes.
  * Kept tiny and dependency-free; ids are checked against the known list.
+ * It also marks signed-in visitors (a sign-in cookie is present) with
+ * data-signed-in, so space for signed-in-only parts is kept from the first
+ * frame and nothing jumps when they appear.
  */
 export const THEME_BOOT_SCRIPT = `try{var t=localStorage.getItem(${JSON.stringify(
   THEME_STORAGE_KEY,
-)});if(${JSON.stringify(THEME_IDS)}.indexOf(t)>0)document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
+)});if(${JSON.stringify(THEME_IDS)}.indexOf(t)>0)document.documentElement.setAttribute("data-theme",t)}catch(e){}try{if(/(?:^|; )sb-[^=]+-auth-token(?:\\.\\d+)?=/.test(document.cookie))document.documentElement.setAttribute("data-signed-in","")}catch(e){}`;
 
 /** Apply a theme now and remember it on this device. */
 export function applyTheme(id: ThemeId): void {

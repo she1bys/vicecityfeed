@@ -44,6 +44,11 @@
 .fx-rise[data-state="closed"] { transform: translateY(8px); }
 .fx-slide-left[data-state="closed"] { transform: translateX(-12px); }
 
+/* Signed-in-only placeholders (see THEME_BOOT_SCRIPT's data-signed-in). */
+.signed-in-only { display: none; }
+:root[data-signed-in] .signed-in-only { display: block; }
+:root[data-signed-in] .signed-out-only { display: none; }
+
 /* One-way entrance for things that only ever appear (no exit to play). */
 .fx-enter { animation: fx-enter var(--dur) var(--ease-out) both; }
 @keyframes fx-enter {
@@ -265,14 +270,13 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
 }
 
+/* Page content fades in where it is (no sliding: nothing jumps on load). */
 @keyframes reveal-up {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -293,8 +297,9 @@ body {
   animation-delay: var(--dur-fast);
 }
 
+/* The hero image stays still on load (no settle zoom). */
 .hero-settle {
-  animation: hero-settle var(--dur-slow) var(--ease-out) both;
+  animation: none;
 }
 
 .reveal-stagger > * {
@@ -391,12 +396,11 @@ button {
   transform: translateZ(0);
 }
 
-.tap-press:active:not(:disabled) {
-  transform: scale(0.96);
-}
-
+/* Pressed: a quick dim (nothing shrinks or jumps). */
+.tap-press:active:not(:disabled),
 .album-play:active:not(:disabled) {
-  transform: scale(0.92);
+  opacity: 0.72;
+  transition-duration: var(--dur-fast);
 }
 
 .album-seek {
@@ -622,14 +626,6 @@ button {
   animation: cover-haze 4.8s ease-in-out infinite alternate;
 }
 
-@keyframes page-enter {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
 
 ::view-transition {
   pointer-events: none;
@@ -662,9 +658,7 @@ button {
   }
 }
 
-.page-enter {
-  animation: page-enter var(--dur-fast) var(--ease-out) both;
-}
+
 
 .search-panel {
   transition:
@@ -757,7 +751,6 @@ button {
   .hero-settle,
   .tick-digit,
   .cover-haze,
-  .page-enter,
   .wire-pulse,
   .album-eq i,
   .album-art-swap,
@@ -1404,7 +1397,9 @@ html {
   to { opacity: 1; transform: none; }
 }
 .chat-pop { animation: chat-pop-in var(--dur) var(--ease-out); }
-.message-row { animation: chat-pop-in var(--dur) var(--ease-out); }
+/* Only messages that arrive while the chat is open animate in (opening a
+   chat shows its history as it is, with nothing jumping). */
+.message-row[data-fresh] { animation: chat-pop-in var(--dur) var(--ease-out); }
 
 @keyframes reaction-pop-in {
   0% { transform: scale(0.4); opacity: 0; }

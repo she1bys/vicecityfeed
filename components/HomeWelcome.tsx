@@ -10,14 +10,31 @@ import { useAccount } from "@/lib/use-account";
  * Rendered in the browser so the cached home page stays the same for everyone.
  */
 export function HomeWelcome() {
-  const { profile } = useAccount();
-  if (!profile) return null;
+  const { profile, ready, userId } = useAccount();
+  // Signed out after all (an old cookie): nothing to keep space for.
+  if (ready && !userId) return null;
+
+  if (!profile) {
+    // Shown only to signed-in visitors (CSS, from the first frame) while the
+    // profile loads, at the card's exact size, so nothing below moves.
+    return (
+      <div aria-hidden className="signed-in-only mx-auto max-w-7xl px-4 pt-4 md:px-6">
+        <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-surface px-4 py-3.5 sm:px-5">
+          <span className="skeleton size-[60px] shrink-0 rounded-full" />
+          <span className="flex min-w-0 flex-1 flex-col gap-2">
+            <span className="skeleton block h-5 w-48 max-w-full rounded-full" />
+            <span className="skeleton block h-3.5 w-24 rounded-full" />
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <section aria-label="Your account" className="mx-auto max-w-7xl px-4 pt-4 md:px-6">
       <Link
         href="/settings/profile/"
-        className="reveal flex items-center gap-4 rounded-2xl border border-white/10 bg-surface px-4 py-3.5 transition-colors hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-5"
+        className="flex items-center gap-4 rounded-2xl border border-white/10 bg-surface px-4 py-3.5 transition-colors hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-5"
       >
         <Avatar
           displayName={profile.displayName}
