@@ -828,3 +828,51 @@ test.describe('motion', () => {
     await expect(page.getByText('Replying to Lucia')).toHaveCount(0);
   });
 });
+
+test.describe('no jumping while pages load', () => {
+  test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+
+  async function layoutShift(page: Page, path: string): Promise<number> {
+    await page.goto(path);
+    await expect(page.locator('html[data-ready="true"]')).toBeAttached({ timeout: 20_000 });
+    await page.waitForTimeout(1500);
+    return page.evaluate(() => (window as unknown as { __cls: number }).__cls);
+  }
+
+  test('signed in or out, the main pages do not shift as they finish loading', async ({ page, context }) => {
+    await context.addInitScript(() => {
+      (window as unknown as { __cls: number }).__cls = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as unknown as { value: number }[]) (window as unknown as { __cls: number }).__cls += entry.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    for (const path of ['/', '/social/', '/social/post/dddddddd-0000-4000-8000-000000000001/', '/u/lucia/']) {
+      expect(await layoutShift(page, path), `signed in: ${path}`).toBeLessThan(0.02);
+    }
+    await context.clearCookies();
+    for (const path of ['/', '/social/', '/social/post/dddddddd-0000-4000-8000-000000000001/']) {
+      expect(await layoutShift(page, path), `signed out: ${path}`).toBeLessThan(0.02);
+    }
+  });
+
+  test('a tapped tab highlights at once, while the page it opens is still loading', async ({ page }) => {
+    await open(page, '/');
+    // Hold the next page back, to see what shows meanwhile.
+    await page.route(/127\.0\.0\.1:3101\/social\/.*/, async (route) => {
+      if (route.request().method() === 'GET') await new Promise((resolve) => setTimeout(resolve, 2500));
+      await route.fallback();
+    });
+    const bar = page.locator('[data-mobile-tab-bar]');
+    await bar.getByRole('link', { name: 'Social' }).click();
+    await expect(bar.getByRole('link', { name: 'Social' })).toHaveAttribute('aria-current', 'page', { timeout: 500 });
+    // The current page stays in place (no skeleton swap) until the new one is ready.
+    await expect(page.getByRole('heading', { level: 1, name: 'Articles' })).toBeVisible();
+    await expect(page.locator('.skeleton')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/social\/$/, { timeout: 10_000 });
+  });
+
+  test('a conversation that does not exist is a real 404', async ({ page }) => {
+    const response = await page.goto('/social/messages/eeeeeeee-0000-4000-8000-000000000999/');
+    expect(response?.status()).toBe(404);
+  });
+});
