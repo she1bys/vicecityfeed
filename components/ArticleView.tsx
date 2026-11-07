@@ -139,7 +139,7 @@ export function ArticleView({
           <StoryCover
             article={article}
             lead
-            className="aspect-video h-auto origin-center transition-transform duration-500 ease-out group-hover:scale-105"
+            className="aspect-video h-auto origin-center transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-105"
           />
         </div>
         <aside className="mt-6 rounded-xl bg-surface p-4 text-sm leading-relaxed text-white/80" aria-label="Editorial context">

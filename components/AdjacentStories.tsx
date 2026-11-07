@@ -33,7 +33,7 @@ function AdjacentCard({
           <div className="aspect-video overflow-hidden rounded-xl">
             <StoryCover
               article={article}
-              className="h-full w-full origin-center transition-transform duration-500 ease-out group-hover:scale-105"
+              className="h-full w-full origin-center transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-105"
             />
           </div>
         </Link>

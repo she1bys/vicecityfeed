@@ -48,7 +48,8 @@ export function FloatingField({
         />
         <label
           htmlFor={fieldId}
-          className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-base text-white/75 transition-all duration-150 peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-xs peer-[:not(:placeholder-shown)]:top-2 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-xs"
+          // Floats up by moving and scaling (transform only), not by changing size or position.
+          className="pointer-events-none absolute top-0 left-4 origin-top-left translate-y-[14px] text-base leading-6 text-white/75 transition-transform duration-200 ease-[var(--ease-standard)] peer-focus:translate-y-[6px] peer-focus:scale-75 peer-[:not(:placeholder-shown)]:translate-y-[6px] peer-[:not(:placeholder-shown)]:scale-75"
         >
           {label}
         </label>

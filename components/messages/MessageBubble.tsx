@@ -209,7 +209,7 @@ function MessageBubbleImpl({
 
       <div
         className={`message-body flex max-w-[86%] min-w-0 flex-col sm:max-w-[76%] ${mine ? "items-end" : "items-start"}`}
-        style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: dx ? "none" : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+        style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: dx ? "none" : "transform var(--dur) var(--ease-out)" }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

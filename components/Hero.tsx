@@ -63,7 +63,7 @@ export function Hero({ article }: HeroProps) {
               <StoryCover
                 article={article}
                 lead
-                className="h-full w-full origin-center transition-transform duration-500 group-hover:scale-110"
+                className="h-full w-full origin-center transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-110"
               />
             </div>
             <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/90 via-black/30 to-transparent" />

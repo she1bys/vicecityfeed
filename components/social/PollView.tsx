@@ -70,8 +70,9 @@ export function PollView({ postId, poll, isAuthor }: { postId: string; poll: Pos
             <li key={option} className="relative flex min-h-10 items-center overflow-hidden rounded-lg">
               <span
                 aria-hidden
-                className={`absolute inset-y-0 left-0 rounded-lg transition-[width] duration-500 ${winner ? "bg-vice-pink/45" : "bg-white/12"}`}
-                style={{ width: `${Math.max(percent, 1)}%` }}
+                // The bar slides in (transform) rather than growing its width.
+                className={`absolute inset-0 rounded-lg transition-transform duration-300 ease-[var(--ease-out)] ${winner ? "bg-vice-pink/45" : "bg-white/12"}`}
+                style={{ transform: `translateX(${Math.max(percent, 1) - 100}%)` }}
               />
               <span className={`relative flex flex-1 items-center gap-1.5 px-3 text-[15px] ${winner ? "font-bold" : ""} text-white`}>
                 {option}
