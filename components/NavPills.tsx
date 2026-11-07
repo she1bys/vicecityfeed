@@ -9,6 +9,8 @@ import { isNavActive, NAV_ITEMS } from "@/lib/site";
  * Main sections as rectangular tabs. The selected tab is marked by a line
  * under its text that slides between tabs.
  */
+const INDICATOR_BASE = 64;
+
 export function NavPills() {
   const pathname = usePathname();
   const rowRef = useRef<HTMLDivElement>(null);
@@ -60,9 +62,11 @@ export function NavPills() {
       <span
         aria-hidden
         className="nav-pill-indicator pointer-events-none absolute bottom-0 left-0 h-[3px] bg-vice-pink shadow-[0_0_10px_rgb(var(--accent-rgb)/0.7)]"
+        // A fixed-width bar moved and stretched with transforms (no width animation).
         style={{
-          width: indicator.w,
-          transform: `translate3d(${indicator.x}px, 0, 0)`,
+          width: INDICATOR_BASE,
+          transformOrigin: "0 0",
+          transform: `translate3d(${indicator.x}px, 0, 0) scaleX(${indicator.w / INDICATOR_BASE})`,
           opacity: indicator.ready ? 1 : 0,
         }}
       />

@@ -49,9 +49,9 @@ export function Navbar({ articles, logoSrc }: NavbarProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Scroll-linked shrink: the logo eases from full size to compact over the
-  // first 120px of scrolling. Updated once per frame through a CSS variable,
-  // so it never re-renders React and only the fixed header re-lays out.
+  // Scroll-linked shrink: over the first 120px of scrolling the header slides
+  // up and the logo scales down. Updated once per frame through a CSS
+  // variable, using transforms only, so nothing re-renders or re-lays out.
   useEffect(() => {
     let frame = 0;
     function apply() {
@@ -85,7 +85,10 @@ export function Navbar({ articles, logoSrc }: NavbarProps) {
         className="header-primary mx-auto grid max-w-7xl min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 px-3 sm:gap-2 md:gap-3 md:px-6"
       >
         <div className="header-left min-w-0" />
-        <SiteLogo src={logoSrc} />
+        {/* Scaled (not resized) as the header shrinks: transform only, no layout. */}
+        <span className="header-logo-scale">
+          <SiteLogo src={logoSrc} />
+        </span>
         <div className="flex shrink-0 items-center justify-end gap-3 justify-self-end md:gap-5">
           <div className="hidden md:flex">
             <button
@@ -113,8 +116,9 @@ export function Navbar({ articles, logoSrc }: NavbarProps) {
           <NavPills />
         </div>
       </nav>
-      <SearchModal articles={liveArticles} />
     </header>
+    {/* Outside the header: its full-screen overlay must not move with the header. */}
+    <SearchModal articles={liveArticles} />
     {/* Holds the header's full height in the page, since the header is fixed. */}
     <div aria-hidden className="header-spacer" />
     </>
