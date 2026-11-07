@@ -747,3 +747,59 @@ test.describe('instant delivery', () => {
     await theirs.close();
   });
 });
+
+test.describe('new-message banner and sound', () => {
+  test('desktop: the banner slides in at the top left with a chime, and slides away', async ({ browser }) => {
+    const broker = realtimeBroker();
+    const mine = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+    const theirs = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await signIn(mine, 'shelbys');
+    await signIn(theirs, 'lucia');
+    // Count chimes: each one starts two oscillators.
+    await theirs.addInitScript(() => {
+      const original = AudioContext.prototype.createOscillator;
+      (window as unknown as { __tones: number }).__tones = 0;
+      AudioContext.prototype.createOscillator = function (this: AudioContext) {
+        (window as unknown as { __tones: number }).__tones += 1;
+        return original.call(this);
+      };
+    });
+    const me = await mine.newPage();
+    const her = await theirs.newPage();
+    await me.request.post(`${MOCK}/__reset`);
+    await broker.attach(me);
+    await broker.attach(her);
+    await open(her, '/');
+    await her.mouse.click(10, 400); // any interaction unlocks sound
+    await open(me);
+
+    await box(me).fill('Top left please');
+    await me.getByRole('button', { name: 'Send message' }).click();
+    const banner = her.locator('.dm-banner');
+    await expect(banner).toContainText('Top left please', { timeout: 2000 });
+    await expect(banner).toHaveAttribute('data-phase', 'in');
+    const place = await banner.boundingBox();
+    expect(place!.x).toBeLessThan(40);
+    expect(place!.y).toBeLessThan(40);
+    await expect.poll(() => her.evaluate(() => (window as unknown as { __tones: number }).__tones)).toBeGreaterThanOrEqual(2);
+
+    await banner.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(banner).toHaveAttribute('data-phase', 'out');
+    await expect(banner).toHaveCount(0);
+
+    // Turned off in Settings > Preferences: no chime next time.
+    await open(her, '/settings/preferences/');
+    await her.getByRole('switch', { name: 'Message sound' }).click();
+    await expect(her.getByRole('switch', { name: 'Message sound' })).toHaveAttribute('aria-checked', 'false');
+    await open(her, '/');
+    await her.mouse.click(10, 400);
+    const before = await her.evaluate(() => (window as unknown as { __tones: number }).__tones);
+    await box(me).fill('Quietly');
+    await me.getByRole('button', { name: 'Send message' }).click();
+    await expect(her.locator('.dm-banner')).toContainText('Quietly', { timeout: 2000 });
+    await her.waitForTimeout(300);
+    expect(await her.evaluate(() => (window as unknown as { __tones: number }).__tones)).toBe(before);
+    await mine.close();
+    await theirs.close();
+  });
+});
