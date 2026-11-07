@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
 import type { PostImage } from "@/lib/social";
+import { PRESENCE_MS, releaseModal, usePresentValue } from "@/lib/use-presence";
 
 const MAX_ZOOM = 4;
 
@@ -17,11 +18,14 @@ export function ImageViewer({
   onIndex,
   onClose,
   unoptimized = false,
+  closing = false,
 }: {
   images: PostImage[];
   index: number;
   onIndex: (index: number) => void;
   onClose: () => void;
+  /** Playing its exit animation (the parent unmounts it right after). */
+  closing?: boolean;
   /** Private images (signed links) are shown as-is, never cached by the image optimiser. */
   unoptimized?: boolean;
 }) {
@@ -95,6 +99,11 @@ export function ImageViewer({
     return () => stage.removeEventListener("wheel", onWheel);
   }, [clamp]);
 
+  // As it fades out, the page behind is usable straight away.
+  useEffect(() => {
+    if (closing) releaseModal(dialogRef.current);
+  }, [closing]);
+
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -111,6 +120,7 @@ export function ImageViewer({
   return (
     <dialog
       ref={dialogRef}
+      data-closing={closing ? "true" : undefined}
       aria-label={many ? `Image ${index + 1} of ${images.length}` : "Image"}
       onClose={onClose}
       onCancel={(event) => {
@@ -141,7 +151,7 @@ export function ImageViewer({
         if (!many || zoomed || start === null || end === undefined || Math.abs(end - start) < 50) return;
         go(end < start ? 1 : -1);
       }}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none bg-black/95 p-0 text-white backdrop:bg-black/80"
+      className="viewer-dialog motion-dialog motion-dialog-fade fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none bg-black/95 p-0 text-white backdrop:bg-black/80"
     >
       <div className="relative h-full w-full">
         <div
@@ -152,7 +162,7 @@ export function ImageViewer({
           }`}
           style={{
             transform: `translate3d(${zoom.x}px, ${zoom.y}px, 0) scale(${zoom.scale})`,
-            transition: touching ? "none" : "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)",
+            transition: touching ? "none" : "transform var(--dur) var(--ease-out)",
           }}
           onPointerDown={(event) => {
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -274,6 +284,8 @@ export function PostImages({ images }: { images: PostImage[] }) {
   const [open, setOpen] = useState<number | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const lastOpened = useRef(0);
+  // Stays mounted while it fades out.
+  const viewer = usePresentValue(open);
   if (images.length === 0) return null;
   const shown = images.slice(0, 4);
   const count = shown.length;
@@ -312,17 +324,19 @@ export function PostImages({ images }: { images: PostImage[] }) {
           </button>
         ))}
       </div>
-      {open !== null ? (
+      {viewer.item !== null ? (
         <ImageViewer
           images={shown}
-          index={open}
+          index={viewer.item}
+          closing={viewer.state === "closed"}
           onIndex={setOpen}
           onClose={() => {
             setOpen(null);
-            // Put focus back on the image that opened the viewer, once the
-            // modal is gone and the page is no longer inert.
-            requestAnimationFrame(() =>
-              gridRef.current?.querySelectorAll("button")[lastOpened.current]?.focus(),
+            // Put focus back on the image that opened the viewer once it has
+            // faded out and the page is no longer inert.
+            window.setTimeout(
+              () => gridRef.current?.querySelectorAll("button")[lastOpened.current]?.focus(),
+              PRESENCE_MS + 30,
             );
           }}
         />

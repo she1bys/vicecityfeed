@@ -7,6 +7,7 @@ import { EmojiPicker } from "@/components/messages/EmojiPicker";
 import { useVoiceRecorder, voiceRecordingSupported, type VoiceClip } from "@/components/messages/useVoiceRecorder";
 import { prepareImage, type PreparedImage } from "@/components/social/prepare-image";
 import { formatDuration, messageSummary, type ChatMessage } from "@/lib/chat";
+import { usePresence, usePresentValue } from "@/lib/use-presence";
 import { MESSAGE_IMAGE_MAX, MESSAGE_MAX_LENGTH, MESSAGE_MEDIA_BYTES, VOICE_MAX_MS, VOICE_MIN_MS } from "@/lib/limits";
 
 export type OutgoingMessage = { body: string; images: PreparedImage[]; voice: VoiceClip | null; replyTo: ChatMessage | null };
@@ -201,6 +202,13 @@ export function ChatComposer({
   const remaining = MESSAGE_MAX_LENGTH - body.length;
   const shownError = error ?? (recorder.state.status === "error" ? recorder.state.message : null);
 
+  // Enter / exit animations for everything that comes and goes above the box.
+  const emojiView = usePresence(emojiOpen);
+  const editView = usePresentValue(editing);
+  const replyView = usePresentValue(replyTo && !editing ? replyTo : null);
+  const trayView = usePresentValue(images.length && !editing ? images : null);
+  const errorView = usePresentValue(shownError);
+
   return (
     <div
       className="chat-composer relative border-t border-white/10 bg-black/90 px-2 pt-2 backdrop-blur-xl"
@@ -216,14 +224,14 @@ export function ChatComposer({
         }
       }}
     >
-      {emojiOpen ? <EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} /> : null}
+      {emojiView.mounted ? <EmojiPicker state={emojiView.state} onPick={insertEmoji} onClose={() => setEmojiOpen(false)} /> : null}
 
-      {editing ? (
-        <div className="chat-pop mb-2 flex items-center gap-2 rounded-2xl border-l-[3px] border-white/70 bg-white/[0.06] py-1.5 pr-1 pl-3">
+      {editView.item ? (
+        <div data-state={editView.state} className="fx fx-pop mb-2 flex items-center gap-2 rounded-2xl border-l-[3px] border-white/70 bg-white/[0.06] py-1.5 pr-1 pl-3">
           <Pencil aria-hidden className="size-4 shrink-0 text-white/80" />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-white">Editing message</p>
-            <p className="truncate text-[13px] text-white/70">{messageSummary(editing)}</p>
+            <p className="truncate text-[13px] text-white/70">{messageSummary(editView.item)}</p>
           </div>
           <button type="button" onClick={onCancelEdit} aria-label="Cancel editing" className={toolButton}>
             <X aria-hidden className="size-[18px]" />
@@ -231,13 +239,13 @@ export function ChatComposer({
         </div>
       ) : null}
 
-      {replyTo && !editing ? (
-        <div className="chat-pop mb-2 flex items-center gap-2 rounded-2xl border-l-[3px] border-vice-pink bg-white/[0.06] py-1.5 pr-1 pl-3">
+      {replyView.item ? (
+        <div data-state={replyView.state} className="fx fx-pop mb-2 flex items-center gap-2 rounded-2xl border-l-[3px] border-vice-pink bg-white/[0.06] py-1.5 pr-1 pl-3">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-white">
-              Replying to {replyTo.senderId === viewerId ? "yourself" : otherName}
+              Replying to {replyView.item.senderId === viewerId ? "yourself" : otherName}
             </p>
-            <p className="truncate text-[13px] text-white/70">{messageSummary(replyTo)}</p>
+            <p className="truncate text-[13px] text-white/70">{messageSummary(replyView.item)}</p>
           </div>
           <button type="button" onClick={onCancelReply} aria-label="Cancel reply" className={toolButton}>
             <X aria-hidden className="size-[18px]" />
@@ -245,10 +253,10 @@ export function ChatComposer({
         </div>
       ) : null}
 
-      {images.length && !editing ? (
-        <ul aria-label="Photos to send" className="chat-pop mb-2 flex gap-2 overflow-x-auto px-1 pt-1 pb-1">
-          {images.map((image, index) => (
-            <li key={image.preview} className="relative size-[4.5rem] shrink-0 overflow-hidden rounded-xl border border-white/10 bg-raised">
+      {trayView.item ? (
+        <ul aria-label="Photos to send" data-state={trayView.state} className="fx fx-pop mb-2 flex gap-2 overflow-x-auto px-1 pt-1 pb-1">
+          {trayView.item.map((image, index) => (
+            <li key={image.preview} className="fx-enter relative size-[4.5rem] shrink-0 overflow-hidden rounded-xl border border-white/10 bg-raised">
               <Image src={image.preview} alt={`Photo ${index + 1} to send`} fill unoptimized sizes="72px" className="object-cover" />
               <button
                 type="button"
@@ -275,9 +283,9 @@ export function ChatComposer({
         </ul>
       ) : null}
 
-      {shownError ? (
-        <p role="alert" className="mb-1.5 flex items-center justify-between gap-2 px-2 text-sm font-semibold text-[#ff8a8a]">
-          {shownError}
+      {errorView.item ? (
+        <p role="alert" data-state={errorView.state} className="fx fx-pop mb-1.5 flex items-center justify-between gap-2 px-2 text-sm font-semibold text-[#ff8a8a]">
+          {errorView.item}
           <button
             type="button"
             onClick={() => {

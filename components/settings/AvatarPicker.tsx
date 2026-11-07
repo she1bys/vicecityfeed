@@ -8,6 +8,7 @@ import { primaryButtonClass } from "@/components/account/AuthCard";
 import { FormMessage } from "@/components/account/Field";
 import { AVATARS, avatarIdFromUrl, avatarSrc, type AvatarId } from "@/lib/avatars";
 import { notifyAccountChanged } from "@/lib/use-account";
+import { closeDialogSmoothly } from "@/lib/use-presence";
 
 const initial: SettingsFormState = { status: "idle" };
 
@@ -36,7 +37,7 @@ export function AvatarPicker({ currentUrl, trigger }: AvatarPickerProps) {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (isOpen && !dialog.open) dialog.showModal();
-    if (!isOpen && dialog.open) dialog.close();
+    if (!isOpen && dialog.open) closeDialogSmoothly(dialog);
   }, [isOpen]);
 
   function open() {
@@ -57,8 +58,12 @@ export function AvatarPicker({ currentUrl, trigger }: AvatarPickerProps) {
       <dialog
         ref={dialogRef}
         onClose={close}
+        onCancel={(event) => {
+          event.preventDefault();
+          close();
+        }}
         aria-labelledby="avatar-picker-title"
-        className="avatar-dialog m-auto max-h-[min(44rem,calc(100dvh-2rem))] w-[min(36rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-white/10 bg-surface p-0 text-white backdrop:bg-black/80"
+        className="avatar-dialog motion-dialog motion-dialog-card m-auto max-h-[min(44rem,calc(100dvh-2rem))] w-[min(36rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-white/10 bg-surface p-0 text-white backdrop:bg-black/80"
       >
         <form action={action} className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">

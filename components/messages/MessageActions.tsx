@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Copy, CornerUpLeft, Pencil, Trash2 } from "lucide-react";
 import { messageSummary, type ChatMessage } from "@/lib/chat";
 import { MESSAGE_REACTIONS, type MessageReaction } from "@/lib/limits";
+import { releaseModal } from "@/lib/use-presence";
 
 const fullTime = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -13,6 +14,7 @@ const fullTime = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "lon
  * small card on larger screens.
  */
 export function MessageActions({
+  closing = false,
   blocked = false,
   message,
   mine,
@@ -25,6 +27,8 @@ export function MessageActions({
   onUnsend,
   onClose,
 }: {
+  /** Playing its exit animation (the parent unmounts it right after). */
+  closing?: boolean;
   /** A block stands: only Copy and Unsend are offered. */
   blocked?: boolean;
   message: ChatMessage;
@@ -44,6 +48,11 @@ export function MessageActions({
   const [confirming, setConfirming] = useState(false);
 
   const panelRef = useRef<HTMLDivElement>(null);
+  // As it animates out, the page behind is usable straight away.
+  useEffect(() => {
+    if (closing) releaseModal(ref.current);
+  }, [closing]);
+
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
@@ -67,9 +76,11 @@ export function MessageActions({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="message-sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 text-white backdrop:bg-black/60 backdrop:backdrop-blur-[2px] sm:m-auto sm:w-[22rem]"
+      data-closing={closing ? "true" : undefined}
+      className="message-sheet motion-dialog m-0 mt-auto w-full max-w-none bg-transparent p-0 text-white backdrop:bg-transparent sm:m-auto sm:w-[22rem]"
     >
-      <div ref={panelRef} tabIndex={-1} className="message-sheet-panel rounded-t-[1.75rem] outline-none border border-white/10 bg-surface pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-20px_60px_rgb(0_0_0/0.55)] sm:rounded-3xl sm:pb-2">
+      <div aria-hidden className="dialog-scrim" onClick={onClose} />
+      <div ref={panelRef} tabIndex={-1} className="message-sheet-panel motion-dialog-panel rounded-t-[1.75rem] outline-none border border-white/10 bg-surface pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-20px_60px_rgb(0_0_0/0.55)] sm:rounded-3xl sm:pb-2">
         <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-white/25 sm:hidden" />
         <p className="truncate px-5 pt-3 text-sm text-white/70">
           <span className="font-semibold text-white">{mine ? "You" : senderName}:</span> {messageSummary(message)}

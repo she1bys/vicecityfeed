@@ -28,6 +28,7 @@ import { DM_MUTED_EVENT, DM_SENT_EVENT, notifyMember } from "@/lib/dm-live";
 import { useIsOnline } from "@/lib/presence";
 import { installSoundUnlock, playMessageSound } from "@/lib/sounds";
 import { refreshUnreadMessages } from "@/lib/use-unread";
+import { usePresence, usePresentValue } from "@/lib/use-presence";
 import { loadSupabase } from "@/lib/supabase";
 
 type Person = { id: string; handle: string; displayName: string; avatarUrl: string | null };
@@ -893,6 +894,16 @@ export function ChatScreen({
     }
   }
 
+  // ----- Enter / exit animations (nothing snaps in or out) -----
+  const actionsSheet = usePresentValue(actionsFor);
+  const sheetMessage = actionsSheet.item;
+  const optionsSheet = usePresence(optionsOpen);
+  const galleryView = usePresentValue(gallery);
+  const toastView = usePresentValue(toast);
+  const newBelowView = usePresentValue(newBelow > 0 ? newBelow : null);
+  const typingView = usePresence(otherTyping && !blocked);
+  const inChatView = usePresence(inChat && !(otherTyping && !blocked));
+
   // ----- Render -----
   const rows: React.ReactNode[] = [];
   items.forEach((item, index) => {
@@ -1050,8 +1061,8 @@ export function ChatScreen({
           <ol aria-label={`Messages with ${other.displayName}`} className="flex flex-col">
             {rows}
           </ol>
-          {otherTyping && !blocked ? (
-            <div className="chat-pop mt-2 flex items-end gap-2" aria-hidden>
+          {typingView.mounted ? (
+            <div data-state={typingView.state} className="fx fx-pop mt-2 flex items-end gap-2" aria-hidden>
               <span className="in-chat-avatar relative shrink-0 rounded-full">
                 <Avatar displayName={other.displayName} avatarUrl={other.avatarUrl} size={32} />
               </span>
@@ -1061,9 +1072,9 @@ export function ChatScreen({
                 <span />
               </span>
             </div>
-          ) : inChat ? (
+          ) : inChatView.mounted ? (
             // Like Snapchat: their avatar shows at the bottom while they have this chat open.
-            <div className="chat-pop mt-2 flex items-center gap-2" data-in-chat>
+            <div data-state={inChatView.state} className="fx fx-pop mt-2 flex items-center gap-2" data-in-chat={inChat ? "" : undefined}>
               <span className="in-chat-avatar relative shrink-0 rounded-full">
                 <Avatar displayName={other.displayName} avatarUrl={other.avatarUrl} size={32} />
                 <span aria-hidden className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-black bg-[#5ee8a0]" />
@@ -1076,15 +1087,18 @@ export function ChatScreen({
 
       {/* Above the list, so the emoji panel covers message reactions. */}
       <div className="relative z-20 shrink-0">
-        {newBelow > 0 ? (
-          <button
-            type="button"
-            onClick={() => scrollToBottom(true)}
-            className="chat-pop absolute -top-14 left-1/2 z-20 inline-flex min-h-10 -translate-x-1/2 items-center gap-1.5 rounded-full bg-vice-pink px-4 text-sm font-bold text-accent-ink shadow-[0_8px_24px_rgb(0_0_0/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
-            <ArrowDown aria-hidden className="size-4" />
-            {newBelow === 1 ? "1 new message" : `${newBelow} new messages`}
-          </button>
+        {newBelowView.item !== null ? (
+          <div className="pointer-events-none absolute -top-14 left-1/2 z-20 -translate-x-1/2">
+            <button
+              type="button"
+              data-state={newBelowView.state}
+              onClick={() => scrollToBottom(true)}
+              className="fx fx-rise pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-full bg-vice-pink px-4 text-sm font-bold whitespace-nowrap text-accent-ink shadow-[0_8px_24px_rgb(0_0_0/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <ArrowDown aria-hidden className="size-4" />
+              {newBelowView.item === 1 ? "1 new message" : `${newBelowView.item} new messages`}
+            </button>
+          </div>
         ) : null}
         {iBlockedNow ? (
           <div className="chat-composer border-t border-white/10 bg-black/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">
@@ -1124,40 +1138,42 @@ export function ChatScreen({
         )}
       </div>
 
-      {actionsFor ? (
+      {sheetMessage ? (
         <MessageActions
+          closing={actionsSheet.state === "closed"}
           blocked={blocked}
-          message={actionsFor}
-          mine={actionsFor.senderId === viewer.id}
+          message={sheetMessage}
+          mine={sheetMessage.senderId === viewer.id}
           senderName={other.displayName}
-          myReaction={myReaction(actionsFor)}
+          myReaction={myReaction(sheetMessage)}
           onReact={(emoji) => {
-            const target = actionsFor;
+            const target = sheetMessage;
             setActionsFor(null);
             void react(target, emoji);
           }}
           onReply={() => {
-            const target = actionsFor;
+            const target = sheetMessage;
             setActionsFor(null);
             startReply(target);
           }}
-          onCopy={() => void copy(actionsFor)}
+          onCopy={() => void copy(sheetMessage)}
           onEdit={
             canEditActions
               ? () => {
-                  const target = actionsFor;
+                  const target = sheetMessage;
                   setActionsFor(null);
                   startEdit(target);
                 }
               : undefined
           }
-          onUnsend={() => void unsend(actionsFor)}
+          onUnsend={() => void unsend(sheetMessage)}
           onClose={() => setActionsFor(null)}
         />
       ) : null}
 
-      {optionsOpen ? (
+      {optionsSheet.mounted ? (
         <ChatOptions
+          closing={optionsSheet.state === "closed"}
           other={other}
           muted={mutedNow}
           iBlocked={iBlockedNow}
@@ -1168,20 +1184,27 @@ export function ChatScreen({
         />
       ) : null}
 
-      {gallery ? (
+      {galleryView.item ? (
         <ImageViewer
-          images={gallery.images.map((image) => ({ url: image.url, alt: image.alt, width: image.width, height: image.height }))}
-          index={gallery.index}
+          closing={galleryView.state === "closed"}
+          images={galleryView.item.images.map((image) => ({ url: image.url, alt: image.alt, width: image.width, height: image.height }))}
+          index={galleryView.item.index}
           onIndex={(index) => setGallery((value) => (value ? { ...value, index } : value))}
           onClose={() => setGallery(null)}
           unoptimized
         />
       ) : null}
 
-      {toast ? (
-        <p role="status" className="chat-toast chat-pop pointer-events-none absolute left-1/2 z-[70] -translate-x-1/2 rounded-full bg-white px-4 py-2 text-sm font-bold text-black shadow-[0_10px_30px_rgb(0_0_0/0.5)]">
-          {toast}
-        </p>
+      {toastView.item ? (
+        <div className="chat-toast pointer-events-none absolute left-1/2 z-[70] -translate-x-1/2">
+          <p
+            role="status"
+            data-state={toastView.state}
+            className="fx fx-drop rounded-full bg-white px-4 py-2 text-sm font-bold whitespace-nowrap text-black shadow-[0_10px_30px_rgb(0_0_0/0.5)]"
+          >
+            {toastView.item}
+          </p>
+        </div>
       ) : null}
     </section>
   );

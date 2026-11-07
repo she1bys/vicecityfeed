@@ -239,14 +239,14 @@ export function PostComposer({
           aria-describedby={state.status === "error" ? `${id}-error` : undefined}
         />
         {state.status === "error" && state.message ? (
-          <p id={`${id}-error`} role="alert" className="mt-1 text-sm font-semibold text-[#ff8a8a]">
+          <p id={`${id}-error`} role="alert" className="fx-enter mt-1 text-sm font-semibold text-[#ff8a8a]">
             {state.message}
           </p>
         ) : null}
         {images.length ? (
           <ul className={`mt-2 grid gap-2 ${images.length > 1 ? "grid-cols-2" : ""}`} aria-label="Attached images">
             {images.map((image, index) => (
-              <li key={image.preview} className="overflow-hidden rounded-2xl border border-white/10 bg-raised">
+              <li key={image.preview} className="fx-enter overflow-hidden rounded-2xl border border-white/10 bg-raised">
                 <div className="relative aspect-video">
                   <Image src={image.preview} alt={image.alt || `Attached image ${index + 1}`} fill unoptimized sizes="300px" className="object-cover" />
                   <button
@@ -279,7 +279,7 @@ export function PostComposer({
           </ul>
         ) : null}
         {poll ? (
-          <fieldset className="mt-3 rounded-2xl border border-white/15 p-3">
+          <fieldset className="fx-enter mt-3 rounded-2xl border border-white/15 p-3">
             <legend className="px-1 text-sm font-semibold text-white">Poll</legend>
             <div className="space-y-2">
               {poll.options.map((option, index) => (
@@ -343,7 +343,7 @@ export function PostComposer({
           </fieldset>
         ) : null}
         {attachError ? (
-          <p role="alert" className="mt-2 text-sm font-semibold text-[#ff8a8a]">
+          <p role="alert" className="fx-enter mt-2 text-sm font-semibold text-[#ff8a8a]">
             {attachError}
           </p>
         ) : null}

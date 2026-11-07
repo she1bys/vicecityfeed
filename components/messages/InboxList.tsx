@@ -9,6 +9,7 @@ import { NewMessageDialog } from "@/components/messages/NewMessageDialog";
 import { RelativeTime } from "@/components/social/RelativeTime";
 import { DM_RECEIVED_EVENT, DM_SENT_EVENT, type DmNotice } from "@/lib/dm-live";
 import { useIsOnline } from "@/lib/presence";
+import { usePresence } from "@/lib/use-presence";
 
 export type InboxRow = {
   conversationId: string;
@@ -107,6 +108,7 @@ export function InboxList({ entries: serverEntries, variant }: { entries: InboxR
         .sort((a, b) => (a.lastMessageAt < b.lastMessageAt ? 1 : -1))
     : serverEntries;
   const [composing, setComposing] = useState(false);
+  const composeView = usePresence(composing);
   const Heading = variant === "page" ? "h1" : "h2";
 
   // Keep the list fresh while it is the page being looked at.
@@ -251,7 +253,7 @@ export function InboxList({ entries: serverEntries, variant }: { entries: InboxR
         )}
       </div>
 
-      {composing ? <NewMessageDialog onClose={() => setComposing(false)} /> : null}
+      {composeView.mounted ? <NewMessageDialog closing={composeView.state === "closed"} onClose={() => setComposing(false)} /> : null}
     </div>
   );
 }

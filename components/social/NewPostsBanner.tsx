@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUp } from "lucide-react";
 import { loadSupabase } from "@/lib/supabase";
+import { usePresentValue } from "@/lib/use-presence";
 
 /**
  * Like X: while you read, new top-level posts are counted live (Supabase
@@ -12,6 +13,7 @@ import { loadSupabase } from "@/lib/supabase";
 export function NewPostsBanner() {
   const router = useRouter();
   const [count, setCount] = useState(0);
+  const pill = usePresentValue(count > 0 ? count : null);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,20 +39,21 @@ export function NewPostsBanner() {
     };
   }, []);
 
-  if (count === 0) return null;
+  if (pill.item === null) return null;
   return (
     <div className="below-header pointer-events-none sticky z-30 flex justify-center">
       <button
         type="button"
+        data-state={pill.state}
         onClick={() => {
           setCount(0);
           window.scrollTo({ top: 0, behavior: "smooth" });
           router.refresh();
         }}
-        className="pointer-events-auto mt-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-vice-pink px-4 text-sm font-bold text-accent-ink shadow-[0_8px_24px_rgb(0_0_0/0.5)]"
+        className="fx fx-drop pointer-events-auto mt-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-vice-pink px-4 text-sm font-bold text-accent-ink shadow-[0_8px_24px_rgb(0_0_0/0.5)]"
       >
         <ArrowUp aria-hidden className="size-4" />
-        {count === 1 ? "1 new post" : `${count > 20 ? "20+" : count} new posts`}
+        {pill.item === 1 ? "1 new post" : `${pill.item > 20 ? "20+" : pill.item} new posts`}
       </button>
     </div>
   );

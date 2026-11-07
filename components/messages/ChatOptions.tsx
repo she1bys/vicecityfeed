@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Ban, Bell, BellOff, Trash2, UserRound } from "lucide-react";
 import { Avatar } from "@/components/account/Avatar";
+import { releaseModal } from "@/lib/use-presence";
 
 type Confirm = "block" | "delete" | null;
 
@@ -12,6 +13,7 @@ type Confirm = "block" | "delete" | null;
  * delete chat. Block and delete ask for a second tap, with what they do.
  */
 export function ChatOptions({
+  closing = false,
   other,
   muted,
   iBlocked,
@@ -20,6 +22,8 @@ export function ChatOptions({
   onDelete,
   onClose,
 }: {
+  /** Playing its exit animation (the parent unmounts it right after). */
+  closing?: boolean;
   other: { handle: string; displayName: string; avatarUrl: string | null };
   muted: boolean;
   iBlocked: boolean;
@@ -31,6 +35,11 @@ export function ChatOptions({
   const ref = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
+
+  // As it animates out, the page behind is usable straight away.
+  useEffect(() => {
+    if (closing) releaseModal(ref.current);
+  }, [closing]);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -53,12 +62,14 @@ export function ChatOptions({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="message-sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 text-white backdrop:bg-black/60 backdrop:backdrop-blur-[2px] sm:m-auto sm:w-[22rem]"
+      data-closing={closing ? "true" : undefined}
+      className="message-sheet motion-dialog m-0 mt-auto w-full max-w-none bg-transparent p-0 text-white backdrop:bg-transparent sm:m-auto sm:w-[22rem]"
     >
+      <div aria-hidden className="dialog-scrim" onClick={onClose} />
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="message-sheet-panel rounded-t-[1.75rem] border border-white/10 bg-surface pb-[max(0.75rem,env(safe-area-inset-bottom))] outline-none sm:rounded-3xl sm:pb-2"
+        className="message-sheet-panel motion-dialog-panel rounded-t-[1.75rem] border border-white/10 bg-surface pb-[max(0.75rem,env(safe-area-inset-bottom))] outline-none sm:rounded-3xl sm:pb-2"
       >
         <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-white/25 sm:hidden" />
         <div className="flex items-center gap-3 px-5 pt-4 pb-3">

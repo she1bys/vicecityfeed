@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Share } from "lucide-react";
+import { usePresence } from "@/lib/use-presence";
 
 /** Native share sheet on phones (iOS, Android); copies the link elsewhere. */
 export function ShareButton({ postId, text }: { postId: string; text: string }) {
   const [copied, setCopied] = useState(false);
+  const copiedView = usePresence(copied);
 
   useEffect(() => {
     if (!copied) return;
@@ -42,8 +44,12 @@ export function ShareButton({ postId, text }: { postId: string; text: string }) 
       >
         <Share aria-hidden className="size-[18px]" />
       </button>
-      {copied ? (
-        <span role="status" className="absolute right-0 bottom-11 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-black shadow-lg">
+      {copiedView.mounted ? (
+        <span
+          role="status"
+          data-state={copiedView.state}
+          className="fx fx-rise absolute right-0 bottom-11 origin-bottom-right rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-black shadow-lg"
+        >
           Link copied
         </span>
       ) : null}

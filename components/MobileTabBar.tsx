@@ -76,7 +76,7 @@ export function MobileTabBar() {
             <span className="relative">
               <Mail aria-hidden className="size-6" strokeWidth={messagesActive ? 2.4 : 1.8} />
               {unread > 0 ? (
-                <span aria-hidden className="absolute -top-1.5 -right-2.5 min-w-5 rounded-full bg-vice-pink px-1 text-center text-[11px] leading-5 font-bold text-accent-ink tabular-nums">
+                <span aria-hidden className="reaction-pop absolute -top-1.5 -right-2.5 min-w-5 rounded-full bg-vice-pink px-1 text-center text-[11px] leading-5 font-bold text-accent-ink tabular-nums">
                   {unread > 9 ? "9+" : unread}
                 </span>
               ) : null}

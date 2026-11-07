@@ -40,7 +40,7 @@ export function ModerationActions({ postId, hidden, resolved }: Props) {
         </button>
       ) : null}
       {error ? (
-        <p role="alert" className="text-sm font-semibold text-[#ff8a8a]">
+        <p role="alert" className="fx-enter text-sm font-semibold text-[#ff8a8a]">
           That did not work. Please try again.
         </p>
       ) : null}

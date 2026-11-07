@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { SquarePen } from "lucide-react";
 import { NewMessageDialog } from "@/components/messages/NewMessageDialog";
+import { usePresence } from "@/lib/use-presence";
 
 export function NewMessageButton() {
   const [open, setOpen] = useState(false);
+  const view = usePresence(open);
   return (
     <>
       <button
@@ -16,7 +18,7 @@ export function NewMessageButton() {
         <SquarePen aria-hidden className="size-4" />
         New message
       </button>
-      {open ? <NewMessageDialog onClose={() => setOpen(false)} /> : null}
+      {view.mounted ? <NewMessageDialog closing={view.state === "closed"} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }

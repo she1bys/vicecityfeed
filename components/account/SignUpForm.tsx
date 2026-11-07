@@ -135,7 +135,7 @@ export function SignUpForm() {
         }
       >
         <form action={action} noValidate>
-          <fieldset hidden={step !== 1} aria-describedby="birth-prompt">
+          <fieldset hidden={step !== 1} aria-describedby="birth-prompt" className="fx-enter">
             <legend id="birth-prompt" className="sr-only">
               Date of birth
             </legend>
@@ -179,7 +179,7 @@ export function SignUpForm() {
             </div>
           </fieldset>
 
-          <div ref={detailsRef} hidden={step !== 2} className="space-y-5">
+          <div ref={detailsRef} hidden={step !== 2} className="fx-enter space-y-5">
             {state.status === "error" && state.message ? (
               <FormMessage tone="error">{state.message}</FormMessage>
             ) : null}

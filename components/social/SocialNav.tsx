@@ -95,7 +95,7 @@ export function SocialNav() {
                 <span className="relative">
                   <Icon aria-hidden className={`size-[26px] ${active ? "text-vice-pink" : ""}`} strokeWidth={active ? 2.4 : 1.8} fill={active && label === "Home" ? "currentColor" : "none"} />
                   {badge ? (
-                    <span aria-hidden className="absolute -top-1.5 -right-2 min-w-5 rounded-full bg-vice-pink px-1 text-center text-[11px] leading-5 font-bold text-accent-ink tabular-nums">
+                    <span aria-hidden className="reaction-pop absolute -top-1.5 -right-2 min-w-5 rounded-full bg-vice-pink px-1 text-center text-[11px] leading-5 font-bold text-accent-ink tabular-nums">
                       {badge > 9 ? "9+" : badge}
                     </span>
                   ) : null}

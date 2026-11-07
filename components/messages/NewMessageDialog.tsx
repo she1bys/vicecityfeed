@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { ChevronRight, Loader2, Search, X } from "lucide-react";
 import { findPeopleToMessage, startConversation, type MessageCandidate } from "@/app/actions/messages";
 import { Avatar } from "@/components/account/Avatar";
+import { releaseModal } from "@/lib/use-presence";
 
 function PersonButton({ person }: { person: MessageCandidate }) {
   const { pending } = useFormStatus();
@@ -29,13 +30,18 @@ function PersonButton({ person }: { person: MessageCandidate }) {
 }
 
 /** "New message": find a member by name or @handle and open the conversation. */
-export function NewMessageDialog({ onClose }: { onClose: () => void }) {
+export function NewMessageDialog({ onClose, closing = false }: { onClose: () => void; closing?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [people, setPeople] = useState<MessageCandidate[] | null>(null);
   const [searching, setSearching] = useState(false);
   const latest = useRef(0);
+
+  // As it animates out, the page behind is usable straight away.
+  useEffect(() => {
+    if (closing) releaseModal(ref.current);
+  }, [closing]);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -70,9 +76,11 @@ export function NewMessageDialog({ onClose }: { onClose: () => void }) {
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="message-sheet m-0 mt-auto h-[min(85dvh,40rem)] w-full max-w-none bg-transparent p-0 text-white backdrop:bg-black/60 sm:m-auto sm:h-[min(80dvh,36rem)] sm:w-[28rem]"
+      data-closing={closing ? "true" : undefined}
+      className="message-sheet motion-dialog m-0 mt-auto h-[min(85dvh,40rem)] w-full max-w-none bg-transparent p-0 text-white backdrop:bg-transparent sm:m-auto sm:h-[min(80dvh,36rem)] sm:w-[28rem]"
     >
-      <div className="message-sheet-panel flex h-full flex-col rounded-t-[1.75rem] border border-white/10 bg-surface sm:rounded-3xl">
+      <div aria-hidden className="dialog-scrim" onClick={onClose} />
+      <div className="message-sheet-panel motion-dialog-panel flex h-full flex-col rounded-t-[1.75rem] border border-white/10 bg-surface sm:rounded-3xl">
         <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-white/25 sm:hidden" />
         <div className="flex shrink-0 items-center justify-between px-5 pt-3 pb-2">
           <h2 id="new-message-title" className="text-lg font-extrabold text-white">

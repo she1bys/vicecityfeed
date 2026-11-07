@@ -6,6 +6,7 @@ import { EyeOff, Ellipsis, Flag, Link2, Trash2 } from "lucide-react";
 import { moderatePost } from "@/app/actions/moderation";
 import { deletePost, reportPost } from "@/app/actions/social";
 import { useAccount } from "@/lib/use-account";
+import { usePresence, usePresentValue } from "@/lib/use-presence";
 
 type PostMenuProps = {
   postId: string;
@@ -26,6 +27,9 @@ export function PostMenu({ postId, authorId, handle, viewerId, viewerIsStaff }: 
   const ready = known || account.ready;
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // The menu and its note fade/slide in and out (lib/use-presence.ts).
+  const menu = usePresence(open);
+  const noteView = usePresentValue(note);
   const [pending, startTransition] = useTransition();
   const rootRef = useRef<HTMLDivElement>(null);
   const isOwn = userId === authorId;
@@ -68,8 +72,14 @@ export function PostMenu({ postId, authorId, handle, viewerId, viewerIsStaff }: 
       >
         <Ellipsis aria-hidden className="size-5" />
       </button>
-      {open ? (
-        <div role="menu" aria-label="Post options" className="absolute top-11 right-0 z-50 w-56 rounded-xl border border-white/10 bg-raised p-1.5 shadow-[0_16px_40px_rgb(0_0_0/0.6)]">
+      {menu.mounted ? (
+        <div
+          role="menu"
+          aria-label="Post options"
+          data-state={menu.state}
+          inert={menu.state === "closed" ? true : undefined}
+          className="fx fx-drop absolute top-11 right-0 z-50 w-56 origin-top-right rounded-xl border border-white/10 bg-raised p-1.5 shadow-[0_16px_40px_rgb(0_0_0/0.6)]"
+        >
           <button
             role="menuitem"
             type="button"
@@ -152,9 +162,13 @@ export function PostMenu({ postId, authorId, handle, viewerId, viewerIsStaff }: 
           ) : null}
         </div>
       ) : null}
-      {note ? (
-        <p role="status" className="absolute top-11 right-0 z-30 rounded-lg bg-white px-3 py-2 text-sm font-semibold whitespace-nowrap text-black">
-          {note}
+      {noteView.item ? (
+        <p
+          role="status"
+          data-state={noteView.state}
+          className="fx fx-drop absolute top-11 right-0 z-30 origin-top-right rounded-lg bg-white px-3 py-2 text-sm font-semibold whitespace-nowrap text-black"
+        >
+          {noteView.item}
         </p>
       ) : null}
     </div>

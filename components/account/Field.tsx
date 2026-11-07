@@ -42,7 +42,7 @@ export function Field({ name, label, error, hint, id, ...input }: FieldProps) {
 
 export function FieldError({ id, children }: { id: string; children: string }) {
   return (
-    <p id={id} className="mt-1.5 text-sm font-semibold text-vice-pink">
+    <p id={id} className="fx-enter mt-1.5 text-sm font-semibold text-vice-pink">
       {children}
     </p>
   );
@@ -58,7 +58,7 @@ export function FormMessage({
   return (
     <p
       role={tone === "error" ? "alert" : "status"}
-      className={`rounded-xl border px-4 py-3 text-sm font-semibold ${
+      className={`fx-enter rounded-xl border px-4 py-3 text-sm font-semibold ${
         tone === "error"
           ? "border-vice-pink/50 bg-vice-pink/10 text-white"
           : "border-teal/50 bg-teal/10 text-white"

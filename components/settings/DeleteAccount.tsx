@@ -3,6 +3,7 @@
 import { useActionState, useRef } from "react";
 import { deleteAccount, type SettingsFormState } from "@/app/actions/profile";
 import { FieldError, FormMessage, inputClass, labelClass } from "@/components/account/Field";
+import { closeDialogSmoothly } from "@/lib/use-presence";
 
 const initial: SettingsFormState = { status: "idle" };
 const dangerButtonClass =
@@ -32,7 +33,11 @@ export function DeleteAccount({ handle }: { handle: string }) {
       <dialog
         ref={dialogRef}
         aria-labelledby="delete-title"
-        className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-surface p-0 text-white backdrop:bg-black/80"
+        onCancel={(event) => {
+          event.preventDefault();
+          closeDialogSmoothly(dialogRef.current);
+        }}
+        className="motion-dialog motion-dialog-card m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-surface p-0 text-white backdrop:bg-black/80"
       >
         <form action={action} className="space-y-5 p-6" noValidate>
           <h2 id="delete-title" className="text-2xl font-bold">
@@ -63,7 +68,7 @@ export function DeleteAccount({ handle }: { handle: string }) {
           <div className="flex flex-wrap justify-end gap-3">
             <button
               type="button"
-              onClick={() => dialogRef.current?.close()}
+              onClick={() => closeDialogSmoothly(dialogRef.current)}
               className="inline-flex min-h-12 items-center rounded-full px-5 text-base font-semibold text-white hover:bg-white/10"
             >
               Cancel

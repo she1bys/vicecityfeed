@@ -65,7 +65,7 @@ export function DetailRow({ label, value, editor, href }: DetailRowProps) {
           className={`size-5 shrink-0 text-white/80 md:size-6 md:text-white transition-transform duration-200 ${open ? "rotate-90" : ""}`}
         />
       </button>
-      <div id={panelId} hidden={!open} className="pb-4 md:pb-6">
+      <div id={panelId} hidden={!open} className="fx-enter pb-4 md:pb-6">
         {open ? editor(() => setOpen(false)) : null}
       </div>
     </li>

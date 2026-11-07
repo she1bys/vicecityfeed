@@ -58,7 +58,16 @@ export function rememberEmoji(emoji: string): void {
 }
 
 /** Emoji panel above the message box: recents plus five categories. */
-export function EmojiPicker({ onPick, onClose }: { onPick: (emoji: string) => void; onClose: () => void }) {
+export function EmojiPicker({
+  onPick,
+  onClose,
+  state = "open",
+}: {
+  onPick: (emoji: string) => void;
+  onClose: () => void;
+  /** Enter/exit state (see lib/use-presence.ts). */
+  state?: "open" | "closed";
+}) {
   // The picker only opens after a tap, in the browser, so storage is available.
   const [recent] = useState<string[]>(() => readRecent());
   const [tab, setTab] = useState<string>(() => (recent.length ? "recent" : "smileys"));
@@ -91,7 +100,8 @@ export function EmojiPicker({ onPick, onClose }: { onPick: (emoji: string) => vo
       ref={panelRef}
       role="dialog"
       aria-label="Emoji"
-      className="chat-pop absolute inset-x-2 bottom-full z-40 mb-2 overflow-hidden rounded-2xl border border-white/10 bg-surface shadow-[0_18px_50px_rgb(0_0_0/0.6)] sm:left-2 sm:right-auto sm:w-[22rem]"
+      data-state={state}
+      className="fx fx-rise absolute inset-x-2 bottom-full z-40 mb-2 overflow-hidden rounded-2xl border border-white/10 bg-surface shadow-[0_18px_50px_rgb(0_0_0/0.6)] sm:left-2 sm:right-auto sm:w-[22rem]"
     >
       <div role="tablist" aria-label="Emoji categories" className="flex gap-0.5 border-b border-white/10 px-1.5 pt-1.5">
         {tabs.map(({ id, label, Icon }) => (
