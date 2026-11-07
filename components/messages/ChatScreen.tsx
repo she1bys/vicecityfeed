@@ -26,6 +26,7 @@ import { messageSummary, type ChatAttachment, type ChatImage, type ChatMessage }
 import { MESSAGE_EDIT_WINDOW_MS, MESSAGE_PAGE_SIZE, type MessageReaction } from "@/lib/limits";
 import { DM_MUTED_EVENT, DM_SENT_EVENT, notifyMember } from "@/lib/dm-live";
 import { useIsOnline } from "@/lib/presence";
+import { installSoundUnlock, playMessageSound } from "@/lib/sounds";
 import { refreshUnreadMessages } from "@/lib/use-unread";
 import { loadSupabase } from "@/lib/supabase";
 
@@ -180,6 +181,9 @@ export function ChatScreen({
   const restoreScroll = useRef<number | null>(null);
   const blockedRef = useRef(blocked);
   const supabaseRef = useRef<SupabaseClient | null>(null);
+  // Arrivals already chimed for (by client id), and whether this chat is muted.
+  const chimed = useRef(new Set<string>());
+  const mutedRef = useRef(muted);
   // Private (members-only) channel joined: message content may travel on it.
   const secureRef = useRef(false);
 
@@ -395,6 +399,11 @@ export function ChatScreen({
         .on("broadcast", { event: "message" }, ({ payload }) => {
           const message = payload?.message as ChatMessage | undefined;
           if (!message || message.senderId !== other.id || blockedRef.current) return;
+          const key = message.clientId ?? message.id;
+          if (!chimed.current.has(key)) {
+            chimed.current.add(key);
+            if (!mutedRef.current) playMessageSound("chat");
+          }
           addIncoming(message, !message.id.startsWith("live-"));
         })
         .on("broadcast", { event: "confirmed" }, ({ payload }) => {
@@ -468,6 +477,13 @@ export function ChatScreen({
       stop?.();
     };
   }, [conversationId, viewer.id, other.id, refresh, addIncoming]);
+
+  useEffect(() => {
+    mutedRef.current = mutedNow;
+  }, [mutedNow]);
+  useEffect(() => {
+    installSoundUnlock();
+  }, []);
 
   useEffect(() => {
     blockedRef.current = blocked;
