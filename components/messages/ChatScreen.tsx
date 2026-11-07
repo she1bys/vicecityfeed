@@ -165,6 +165,8 @@ export function ChatScreen({
   const [editing, setEditing] = useState<ChatMessage | null>(null);
   const [canEditActions, setCanEditActions] = useState(false);
   // The first message that arrived since your last visit (fixed for this visit).
+  // Messages on screen when the chat opened (they appear as they are).
+  const [openedWith] = useState(() => new Set(messages.map((message) => message.id)));
   const [firstUnreadId] = useState(
     () =>
       messages.find((message) => message.senderId !== viewer.id && viewerLastReadAt && message.createdAt > viewerLastReadAt)?.id ??
@@ -905,6 +907,7 @@ export function ChatScreen({
   const inChatView = usePresence(inChat && !(otherTyping && !blocked));
 
   // ----- Render -----
+  const olderIds = new Set(older.map((item) => item.id));
   const rows: React.ReactNode[] = [];
   items.forEach((item, index) => {
     const { message } = item;
@@ -915,13 +918,13 @@ export function ChatScreen({
     const gap = previous ? time - new Date(previous.createdAt).getTime() : 0;
     if (newDay) {
       rows.push(
-        <li key={`day-${message.id}`} className="my-4 flex justify-center">
+        <li key={`day-${message.clientId ?? message.id}`} className="my-4 flex justify-center">
           <span className="rounded-full bg-white/[0.07] px-3 py-1 text-[11px] font-semibold tracking-wide text-white/70">{dayLabel(message.createdAt)}</span>
         </li>,
       );
     } else if (gap > TIME_GAP_MS) {
       rows.push(
-        <li key={`gap-${message.id}`} className="my-3 text-center text-[11px] font-semibold text-white/50">
+        <li key={`gap-${message.clientId ?? message.id}`} className="my-3 text-center text-[11px] font-semibold text-white/50">
           {timeFormat.format(new Date(message.createdAt))}
         </li>,
       );
@@ -943,7 +946,9 @@ export function ChatScreen({
       );
     }
     rows.push(
-      <li key={message.id}>
+      // Keyed by the client id when there is one, so a message keeps its row
+      // (no re-mount, no jump) as its live copy is replaced by the saved one.
+      <li key={message.clientId ?? message.id}>
         <MessageBubble
           message={message}
           mine={mine}
@@ -955,6 +960,7 @@ export function ChatScreen({
           otherAvatar={other.avatarUrl}
           viewerId={viewer.id}
           highlighted={highlight === message.id}
+          fresh={!openedWith.has(message.id) && !olderIds.has(message.id)}
           onActions={openActions}
           onReply={startReply}
           onHeart={heart}

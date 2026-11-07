@@ -27,6 +27,8 @@ type MessageBubbleProps = {
   otherAvatar: string | null;
   viewerId: string;
   highlighted: boolean;
+  /** Arrived while the chat was open (animates in). */
+  fresh?: boolean;
   onActions: (message: ChatMessage) => void;
   onReply: (message: ChatMessage) => void;
   onHeart: (message: ChatMessage) => void;
@@ -96,6 +98,7 @@ function MessageBubbleImpl({
   otherAvatar,
   viewerId,
   highlighted,
+  fresh = false,
   onActions,
   onReply,
   onHeart,
@@ -196,6 +199,7 @@ function MessageBubbleImpl({
   return (
     <div
       data-message-id={message.id}
+      data-fresh={fresh ? "" : undefined}
       className={`message-row group relative flex ${mine ? "justify-end" : "justify-start"} ${groupStart ? "mt-2.5" : "mt-0.5"}`}
     >
       {/* Swipe-to-reply hint, revealed as the bubble slides right. */}
