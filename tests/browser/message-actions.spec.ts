@@ -968,3 +968,35 @@ test.describe('blocking across Social', () => {
     await expect.poll(async () => (await page.request.get(`${MOCK}/__state`).then((r) => r.json())).blocks).toEqual([]);
   });
 });
+
+test.describe('offline', () => {
+  test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+
+  test('a banner says when you are offline, and messages written meanwhile send by themselves, in order', async ({ page, context }) => {
+    await open(page);
+    await context.setOffline(true);
+    const banner = page.locator('.offline-banner-wrap[role="status"]');
+    await expect(banner).toContainText("You're offline");
+
+    for (const text of ['first while offline', 'second while offline']) {
+      await box(page).fill(text);
+      await page.getByRole('button', { name: 'Send message' }).click();
+      await expect(page.locator('.message-body', { hasText: text })).toBeVisible();
+    }
+    await expect(page.getByText(/Not sent/).first()).toBeVisible();
+    expect((await state(page)).messages.filter((m) => m.body.includes('while offline'))).toEqual([]);
+
+    // The page did not move to make room for the banner.
+    const before = await page.locator('.chat-screen').boundingBox();
+    await context.setOffline(false);
+    await expect(banner).toContainText('Back online');
+    await expect.poll(async () => (await state(page)).messages.filter((m) => m.body.includes('while offline')).map((m) => m.body)).toEqual([
+      'first while offline',
+      'second while offline',
+    ]);
+    await expect(page.getByText(/Not sent/)).toHaveCount(0);
+    expect(await page.locator('.chat-screen').boundingBox()).toEqual(before);
+    // "Back online" goes away by itself.
+    await expect(banner).toHaveText('', { timeout: 5000 });
+  });
+});
