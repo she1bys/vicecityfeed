@@ -87,8 +87,9 @@ test.describe('on a phone', () => {
     // Let the swipe's fling finish before measuring the rows.
     await expect
       .poll(async () => {
+        // Still for half a second: a touch that stops a fling is not a press.
         const a = await page.evaluate(() => window.scrollY);
-        await page.waitForTimeout(150);
+        await page.waitForTimeout(500);
         return a === (await page.evaluate(() => window.scrollY));
       })
       .toBe(true);
@@ -109,4 +110,20 @@ test.describe('on a phone', () => {
     await page.locator('[data-album-track="rhyno"]').tap();
     await expect(page.locator('[data-album-track="rhyno"]')).toHaveAttribute('aria-current', 'true');
   });
+});
+
+test('“Flower In A Hurricane” by Justice is on the Album page, streamed from Justice’s official YouTube upload', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const row = page.locator('[data-album-track="flower-in-a-hurricane"]');
+  await expect(row).toContainText('Flower In A Hurricane');
+  await expect(row).toContainText('Bonus');
+  await expect(row).toContainText('Justice (ft. Tame Impala, SZA, King Gizzard & the Lizard Wizard)');
+  // Listed after the six singles; no length is made up (the player reports it).
+  expect((await starts(page)).at(-1)).toBe('Flower In A Hurricane');
+  await expect(rows(page)).toHaveCount(7);
+  await row.click();
+  await expect(row).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByRole('heading', { level: 2, name: 'Flower In A Hurricane' })).toBeVisible();
+  await expect(page.getByText('Justice on YouTube')).toBeVisible();
 });
