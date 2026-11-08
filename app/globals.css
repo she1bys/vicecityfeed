@@ -1034,18 +1034,33 @@ button {
   /* Header image: a 1672x320 strip cropped from public/header-bg.png, with the
      pattern lifted from 0-7 to 0-24 brightness: many phone screens (OLED, low
      brightness, night modes) show anything darker as solid black. JPEG so it
-     loads in every browser. */
-  background: url("/header-bg.jpg") center / cover no-repeat, #000;
+     loads in every browser. A dark fade over the lower part blends it into the
+     black page (no hard edge). It is a background layer, so the logo and
+     buttons on top keep their full brightness. */
+  background:
+    linear-gradient(
+        to bottom,
+        rgb(0 0 0 / 0) 0%,
+        rgb(0 0 0 / 0) 25%,
+        rgb(0 0 0 / 0.35) 50%,
+        rgb(0 0 0 / 0.75) 72%,
+        rgb(0 0 0 / 0.95) 88%,
+        #000 100%
+      )
+      0 0 / 100% 100% no-repeat,
+    url("/header-bg.jpg") center / cover no-repeat,
+    #000;
   -webkit-backdrop-filter: blur(18px) saturate(1.1);
   backdrop-filter: blur(18px) saturate(1.1);
-  border-bottom: 1px solid rgb(255 255 255 / 0.07);
+  /* Black like the page, so the fade is the edge (kept so the header height stays the same). */
+  border-bottom: 1px solid #000;
 }
 
 /* Phones: show the header image at its real size instead of shrinking it to
    fit the short header, which blended its grain away. */
 @media (max-width: 767px) {
   header.header-bar {
-    background-size: 1672px 320px, auto;
+    background-size: 100% 100%, 1672px 320px;
   }
 }
 

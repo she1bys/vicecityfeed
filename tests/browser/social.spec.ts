@@ -149,12 +149,13 @@ test('header image: fills the header on desktop, shown at full size on phones', 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   expect(await image()).toContain('/header-bg.jpg');
-  expect(await size()).toMatch(/^cover/);
+  expect(await image()).toMatch(/^linear-gradient/);
+  expect(await size()).toMatch(/^100% 100%, cover/);
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto('/social/');
   expect(await image()).toContain('/header-bg.jpg');
   // Not shrunk to the short phone header, which would blur the grain away.
-  expect(await size()).toMatch(/^1672px 320px/);
+  expect(await size()).toMatch(/^100% 100%, 1672px 320px/);
 });
 
 test('header shrinks with transforms only: its layout height never changes while scrolling', async ({ page }) => {
@@ -174,4 +175,19 @@ test('header shrinks with transforms only: its layout height never changes while
   expect(scrolled.logo).toBeLessThan(top.logo * 0.8);
   // Visually slimmer (its bottom edge moved up) without re-laying out.
   expect(scrolled.bottom).toBeLessThan(top.bottom - 20);
+});
+
+test('header fade: the lower part fades to pure black with a black edge; the logo stays on top at full strength', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto('/');
+  const style = await page.locator('header.header-bar').evaluate((el) => {
+    const css = getComputedStyle(el);
+    return { image: css.backgroundImage, edge: css.borderBottomColor, edgeWidth: css.borderBottomWidth };
+  });
+  // Clear over the top quarter (around the logo), solid black at the bottom.
+  expect(style.image).toMatch(/^linear-gradient\(rgba\(0, 0, 0, 0\) 0%, rgba\(0, 0, 0, 0\) 25%,.*rgb\(0, 0, 0\) 100%\), url\(/);
+  // The 1px edge is black like the page, so no line of the pattern shows there.
+  expect(style).toMatchObject({ edge: 'rgb(0, 0, 0)', edgeWidth: '1px' });
+  const logo = await page.locator('header .site-logo-mark').evaluate((el) => getComputedStyle(el).opacity);
+  expect(logo).toBe('1');
 });
