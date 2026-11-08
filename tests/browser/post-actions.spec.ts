@@ -346,3 +346,94 @@ test('Phone tab bar highlights only Messages on the messages page', async ({ pag
   await expect(bar.locator('[aria-current="page"]')).toHaveCount(1);
   await expect(bar.getByRole('link', { name: 'Social' })).toHaveAttribute('aria-current', 'page');
 });
+
+test.describe('reordering photos in a new post', () => {
+  const attachThree = async (page: Page, compose: ReturnType<Page['locator']>) => {
+    await compose.locator('input[type="file"]').setInputFiles([1, 2, 3].map((i) => ({ name: `${i}.png`, mimeType: 'image/png', buffer: PNG })));
+    for (const [i, alt] of ['one', 'two', 'three'].entries()) await compose.getByRole('textbox', { name: `Describe image ${i + 1}` }).fill(alt);
+    return () =>
+      compose
+        .getByRole('list', { name: 'Attached images' })
+        .locator('input')
+        .evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
+  };
+
+  test('drag with the mouse or move with the arrow keys; the post keeps that order', async ({ page }) => {
+    await open(page, '/social/');
+    const compose = page.locator('#compose');
+    await compose.getByRole('textbox', { name: 'Write a post' }).fill('Three shots');
+    const order = await attachThree(page, compose);
+    await expect(compose.getByText('Drag photos to change their order.')).toBeVisible();
+
+    // Drag the third photo onto the first.
+    const tiles = compose.locator('[data-image-key] .aspect-video');
+    const from = (await tiles.nth(2).boundingBox())!;
+    const to = (await tiles.nth(0).boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2 + 20, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 15 });
+    // It follows the pointer while lifted.
+    await expect(compose.locator('[data-lifted]')).toHaveCount(1);
+    await expect.poll(order).toEqual(['three', 'one', 'two']);
+    await page.mouse.up();
+    await expect(compose.locator('[data-lifted]')).toHaveCount(0);
+    await expect(compose.getByRole('status').filter({ hasText: 'Image moved to position 1 of 3.' })).toBeAttached();
+
+    // Keyboard: the grip moves a photo with the arrow keys and keeps focus on it.
+    await compose.getByRole('button', { name: /^Move image 1 of 3/ }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(order).toEqual(['one', 'three', 'two']);
+    await expect(compose.getByRole('button', { name: /^Move image 2 of 3/ })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(order).toEqual(['one', 'two', 'three']);
+    // Up from the bottom row goes to the photo above it (two columns).
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(order).toEqual(['three', 'one', 'two']);
+
+    // A click on a photo (no drag) changes nothing.
+    await tiles.nth(0).click({ position: { x: 120, y: 60 } });
+    await expect.poll(order).toEqual(['three', 'one', 'two']);
+
+    await compose.getByRole('button', { name: 'Post', exact: true }).click();
+    await expect(post(page, 'Three shots')).toBeVisible();
+    const saved = (await state(page)).post_images as (State['post_images'][number] & { position: number })[];
+    expect(saved.sort((a, b) => a.position - b.position).map((image) => image.alt)).toEqual(['three', 'one', 'two']);
+  });
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+
+    test('press and hold lifts a photo to drag it; a quick swipe scrolls instead', async ({ page }) => {
+      await open(page, '/social/compose/');
+      const compose = page.locator('form').filter({ has: page.getByRole('textbox', { name: 'Write a post' }) }).first();
+      const order = await attachThree(page, compose);
+      const tiles = compose.locator('[data-image-key] .aspect-video');
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: y!, id: 1 }] });
+
+      // A quick swipe across the photos does not pick one up.
+      let from = (await tiles.nth(2).boundingBox())!;
+      let to = (await tiles.nth(0).boundingBox())!;
+      await touch('touchStart', from.x + from.width / 2, from.y + from.height / 2);
+      for (let step = 1; step <= 8; step += 1) {
+        await touch('touchMove', from.x + from.width / 2 + ((to.x - from.x) * step) / 8, from.y + from.height / 2 + ((to.y - from.y) * step) / 8);
+      }
+      await touch('touchEnd');
+      await expect.poll(order).toEqual(['one', 'two', 'three']);
+
+      // Press and hold, then drag: the photo lifts and takes the new place.
+      from = (await tiles.nth(2).boundingBox())!;
+      to = (await tiles.nth(0).boundingBox())!;
+      await touch('touchStart', from.x + from.width / 2, from.y + from.height / 2);
+      await page.waitForTimeout(350);
+      await expect(compose.locator('[data-lifted]')).toHaveCount(1);
+      for (let step = 1; step <= 10; step += 1) {
+        await touch('touchMove', from.x + from.width / 2 + ((to.x + to.width / 2 - from.x - from.width / 2) * step) / 10, from.y + from.height / 2 + ((to.y + to.height / 2 - from.y - from.height / 2) * step) / 10);
+      }
+      await expect.poll(order).toEqual(['three', 'one', 'two']);
+      await touch('touchEnd');
+      await expect(compose.locator('[data-lifted]')).toHaveCount(0);
+    });
+  });
+});
