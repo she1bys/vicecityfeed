@@ -1031,8 +1031,11 @@ button {
 
 /* UI polish: editorial surfaces, depth, and clearer interaction hierarchy. */
 .header-bar {
-  /* Header image: a 1672x320 strip cropped from public/header-bg.png. */
-  background: url("/header-bg.webp") center / cover no-repeat, #000;
+  /* Header image: a 1672x320 strip cropped from public/header-bg.png, with the
+     pattern lifted from 0-7 to 0-24 brightness: many phone screens (OLED, low
+     brightness, night modes) show anything darker as solid black. JPEG so it
+     loads in every browser. */
+  background: url("/header-bg.jpg") center / cover no-repeat, #000;
   -webkit-backdrop-filter: blur(18px) saturate(1.1);
   backdrop-filter: blur(18px) saturate(1.1);
   border-bottom: 1px solid rgb(255 255 255 / 0.07);

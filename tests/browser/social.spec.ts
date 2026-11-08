@@ -148,11 +148,11 @@ test('header image: fills the header on desktop, shown at full size on phones', 
   const image = () => page.locator('header.header-bar').evaluate((el) => getComputedStyle(el).backgroundImage);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  expect(await image()).toContain('/header-bg.webp');
+  expect(await image()).toContain('/header-bg.jpg');
   expect(await size()).toMatch(/^cover/);
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto('/social/');
-  expect(await image()).toContain('/header-bg.webp');
+  expect(await image()).toContain('/header-bg.jpg');
   // Not shrunk to the short phone header, which would blur the grain away.
   expect(await size()).toMatch(/^1672px 320px/);
 });

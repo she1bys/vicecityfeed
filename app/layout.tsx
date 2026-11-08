@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import localFont from "next/font/local";
 import { Suspense } from "react";
+import { preload } from "react-dom";
 import { HydrationMarker } from "@/components/HydrationMarker";
 import { MessageNotifier } from "@/components/MessageNotifier";
 import { PresenceTracker } from "@/components/PresenceTracker";
@@ -108,6 +109,8 @@ export const viewport: Viewport = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
+  // The header image starts loading with the page, not after the stylesheet.
+  preload("/header-bg.jpg", { as: "image", fetchPriority: "high" });
 
   return (
     // The boot script sets data-theme before hydration, so React must not warn.
