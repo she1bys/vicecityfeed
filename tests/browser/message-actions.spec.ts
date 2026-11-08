@@ -468,6 +468,8 @@ test.describe('bug fixes', () => {
  */
 async function fakeRealtime(page: Page, presence: { online?: string[]; inChat?: string[] }) {
   const sockets: { send: (frame: unknown[]) => void }[] = [];
+  // Every [topic, event] the page sent (e.g. joins and presence tracks).
+  const sent: [string, string][] = [];
   await page.routeWebSocket(/realtime\/v1\/websocket/, (ws) => {
     const send = (frame: unknown[]) => ws.send(JSON.stringify(frame));
     sockets.push({ send });
@@ -480,6 +482,7 @@ async function fakeRealtime(page: Page, presence: { online?: string[]; inChat?: 
         return;
       }
       const [joinRef, ref, topic, event, payload] = frame as [string, string, string, string, { config?: { postgres_changes?: object[] } }];
+      sent.push([topic, event]);
       if (event === 'phx_join') {
         const changes = (payload?.config?.postgres_changes ?? []).map((change, i) => ({ ...change, id: i + 1 }));
         send([joinRef, ref, topic, 'phx_reply', { status: 'ok', response: { postgres_changes: changes } }]);
@@ -492,6 +495,7 @@ async function fakeRealtime(page: Page, presence: { online?: string[]; inChat?: 
     });
   });
   return {
+    sent,
     /** Sends a broadcast (e.g. typing) on the conversation channel. */
     broadcast: (event: string, payload: object) =>
       sockets.forEach((socket) => socket.send([null, null, `realtime:dm:${CONVERSATION}`, 'broadcast', { type: 'broadcast', event, payload }])),
@@ -519,6 +523,38 @@ test.describe('presence, blocking and muting', () => {
     realtime.broadcast('typing', { userId: USERS.lucia.id });
     await expect(page.locator('header').getByText('typing…')).toBeVisible();
     await expect(page.locator('.typing-dots')).toBeVisible();
+  });
+
+  test('"Show activity status" off: you share nothing and see nobody active, and it saves', async ({ page }) => {
+    const realtime = await fakeRealtime(page, { online: [USERS.lucia.id], inChat: [USERS.lucia.id] });
+    await page.goto('/settings/social/');
+    const toggle = page.getByRole('switch', { name: 'Show activity status' });
+    await expect(toggle).toBeEnabled();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await expect.poll(async () => (await state(page) as unknown as { profiles: { id: string; show_activity: boolean }[] }).profiles.find((p) => p.id === USERS.shelbys.id)?.show_activity).toBe(false);
+
+    // A fresh load reads it from the account: no "online" channel, no "In the chat".
+    realtime.sent.length = 0;
+    await open(page);
+    await expect(page.getByRole('heading', { name: 'Lucia' })).toBeVisible();
+    await page.waitForTimeout(600);
+    await expect(page.locator('header').getByText(/Active now|In the chat/)).toHaveCount(0);
+    await expect(page.locator('[data-in-chat]')).toHaveCount(0);
+    expect(realtime.sent.filter(([topic]) => topic === 'realtime:online')).toEqual([]);
+    expect(realtime.sent.filter(([, event]) => event === 'presence')).toEqual([]);
+    await open(page, '/social/messages/');
+    await expect(page.getByRole('list', { name: 'Conversations' }).getByRole('link', { name: /Lucia/ })).not.toContainText('Active now');
+
+    // On again: back to normal.
+    await page.goto('/settings/social/');
+    await page.getByRole('switch', { name: 'Show activity status' }).click();
+    await expect(page.getByRole('switch', { name: 'Show activity status' })).toHaveAttribute('aria-checked', 'true');
+    await open(page);
+    await expect(page.locator('header').getByText('In the chat')).toBeVisible();
+    // (So the checks above can tell: with it on, presence is shared.)
+    await expect.poll(() => realtime.sent.some(([topic, event]) => topic === 'realtime:online' && event === 'presence')).toBe(true);
   });
 
   test('the avatar lines up with the bubble, not the time under it', async ({ page }) => {
