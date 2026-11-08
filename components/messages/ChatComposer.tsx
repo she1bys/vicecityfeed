@@ -7,6 +7,7 @@ import { EmojiPicker } from "@/components/messages/EmojiPicker";
 import { useVoiceRecorder, voiceRecordingSupported, type VoiceClip } from "@/components/messages/useVoiceRecorder";
 import { prepareImage, type PreparedImage } from "@/components/social/prepare-image";
 import { formatDuration, messageSummary, type ChatMessage } from "@/lib/chat";
+import { useDragReorder } from "@/lib/use-drag-reorder";
 import { usePresence, usePresentValue } from "@/lib/use-presence";
 import { MESSAGE_IMAGE_MAX, MESSAGE_MAX_LENGTH, MESSAGE_MEDIA_BYTES, VOICE_MAX_MS, VOICE_MIN_MS } from "@/lib/limits";
 
@@ -207,6 +208,19 @@ export function ChatComposer({
   const editView = usePresentValue(editing);
   const replyView = usePresentValue(replyTo && !editing ? replyTo : null);
   const trayView = usePresentValue(images.length && !editing ? images : null);
+  // Photos waiting to send can be dragged into a new order (press and hold on touch).
+  const {
+    listRef: trayRef,
+    sortable: traySortable,
+    liftedKey,
+    settlingKey,
+    announcement: trayAnnouncement,
+    startDrag,
+    onGripKeyDown,
+    liftStyle,
+  } = useDragReorder({ items: images, keyOf: (image) => image.preview, onChange: setImages, axis: "x", noun: "Photo" });
+  // The live list while photos are attached; the last one while the tray animates away.
+  const trayPhotos = images.length && !editing ? images : trayView.item;
   const errorView = usePresentValue(shownError);
 
   return (
@@ -253,21 +267,65 @@ export function ChatComposer({
         </div>
       ) : null}
 
-      {trayView.item ? (
-        <ul aria-label="Photos to send" data-state={trayView.state} className="fx fx-pop mb-2 flex gap-2 overflow-x-auto px-1 pt-1 pb-1">
-          {trayView.item.map((image, index) => (
-            <li key={image.preview} className="fx-enter relative size-[4.5rem] shrink-0 overflow-hidden rounded-xl border border-white/10 bg-raised">
-              <Image src={image.preview} alt={`Photo ${index + 1} to send`} fill unoptimized sizes="72px" className="object-cover" />
-              <button
-                type="button"
-                onClick={() => removeImage(index)}
-                aria-label={`Remove photo ${index + 1}`}
-                className="absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-black/75 text-white backdrop-blur focus-visible:outline-2 focus-visible:outline-white"
+      {trayView.item && trayPhotos ? (
+        <ul
+          ref={trayRef}
+          aria-label="Photos to send"
+          data-state={trayView.state}
+          data-dragging={liftedKey ? "" : undefined}
+          className="fx fx-pop mb-2 flex gap-2 overflow-x-auto px-1 pt-1 pb-1"
+        >
+          {trayPhotos.map((image, index) => {
+            const lifted = liftedKey === image.preview;
+            return (
+              <li
+                key={image.preview}
+                data-reorder-key={image.preview}
+                data-lifted={lifted ? "" : undefined}
+                style={liftStyle(image.preview, index)}
+                className={`tray-photo relative size-[4.5rem] shrink-0 ${lifted ? "z-20" : settlingKey === image.preview ? "z-10" : ""}`}
               >
-                <X aria-hidden className="size-3.5" />
-              </button>
-            </li>
-          ))}
+                {/* The whole thumbnail is the handle, so a press on the photo never lands on ✕ instead. */}
+                <div
+                  className={`fx-enter relative size-full overflow-hidden rounded-xl border bg-raised select-none ${
+                    lifted ? "border-white/50 shadow-[0_10px_24px_rgb(0_0_0/0.6)]" : "border-white/10"
+                  }`}
+                >
+                  <Image
+                    src={image.preview}
+                    alt={`Photo ${index + 1} to send`}
+                    fill
+                    unoptimized
+                    sizes="72px"
+                    draggable={false}
+                    className="pointer-events-none object-cover [-webkit-touch-callout:none]"
+                  />
+                  {traySortable ? (
+                    <button
+                      type="button"
+                      data-reorder-grip
+                      aria-label={`Move photo ${index + 1} of ${images.length}. Drag, or use the arrow keys.`}
+                      onKeyDown={(event) => onGripKeyDown(event, index)}
+                      onPointerDown={(event) => startDrag(event, image.preview)}
+                      onContextMenu={(event) => event.preventDefault()}
+                      className={`absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white ${
+                        lifted ? "cursor-grabbing" : "cursor-grab"
+                      }`}
+                    />
+                  ) : null}
+                  <button
+                    type="button"
+                    data-reorder-ignore
+                    onClick={() => removeImage(index)}
+                    aria-label={`Remove photo ${index + 1}`}
+                    className="absolute top-1 right-1 grid size-7 place-items-center rounded-full bg-black/75 text-white backdrop-blur focus-visible:outline-2 focus-visible:outline-white"
+                  >
+                    <X aria-hidden className="size-4" />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
           {images.length < MESSAGE_IMAGE_MAX ? (
             <li>
               <button
@@ -282,6 +340,10 @@ export function ChatComposer({
           ) : null}
         </ul>
       ) : null}
+
+      <p role="status" className="sr-only">
+        {trayAnnouncement}
+      </p>
 
       {errorView.item ? (
         <p role="alert" data-state={errorView.state} className="fx fx-pop mb-1.5 flex items-center justify-between gap-2 px-2 text-sm font-semibold text-[#ff8a8a]">

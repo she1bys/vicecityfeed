@@ -1626,3 +1626,16 @@ html:has(.chat-screen) .offline-banner-wrap {
   transition: transform var(--dur) var(--ease-out);
   touch-action: pan-y;
 }
+/* Photos waiting to send in a chat: same, in a row that scrolls sideways. */
+.tray-photo {
+  transition: transform var(--dur) var(--ease-out);
+  touch-action: pan-x;
+}
+@media (pointer: coarse) {
+  /* Round buttons on photo thumbnails keep their shape (the 44px minimum
+     above would stretch them into tall pills); they are at least 28px. */
+  .tray-photo button,
+  .attached-image button {
+    min-height: 0;
+  }
+}
