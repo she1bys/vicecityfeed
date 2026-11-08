@@ -25,6 +25,7 @@ import { ImageViewer } from "@/components/social/PostImages";
 import { messageSummary, type ChatAttachment, type ChatImage, type ChatMessage } from "@/lib/chat";
 import { MESSAGE_EDIT_WINDOW_MS, MESSAGE_PAGE_SIZE, type MessageReaction } from "@/lib/limits";
 import { DM_MUTED_EVENT, DM_SENT_EVENT, notifyMember } from "@/lib/dm-live";
+import { useShowActivity } from "@/lib/activity-status";
 import { useIsOnline } from "@/lib/presence";
 import { installSoundUnlock, playMessageSound } from "@/lib/sounds";
 import { refreshUnreadMessages } from "@/lib/use-unread";
@@ -153,9 +154,12 @@ export function ChatScreen({
   }
   const blocked = iBlockedNow || blockedMe;
   const onSite = useIsOnline(other.id);
+  // "Show activity status" off: you don't share yours, or see theirs.
+  // Nothing is shared until the setting is known.
+  const showActivity = useShowActivity(viewer.id) === true;
   // No activity either way while a block stands.
-  const inChat = otherInChat && !blocked;
-  const active = (onSite || otherInChat) && !blocked;
+  const inChat = otherInChat && !blocked && showActivity;
+  const active = (onSite || otherInChat) && !blocked && showActivity;
   // Earlier pages loaded by scrolling up (and messages pushed off the live page).
   const [older, setOlder] = useState<ChatMessage[]>([]);
   const [moreOlder, setMoreOlder] = useState(hasMore);
@@ -183,6 +187,8 @@ export function ChatScreen({
   const topRef = useRef<HTMLDivElement>(null);
   const restoreScroll = useRef<number | null>(null);
   const blockedRef = useRef(blocked);
+  // Whether to share "In the chat" (no block, and activity status on).
+  const shareRef = useRef(!blocked && showActivity);
   const supabaseRef = useRef<SupabaseClient | null>(null);
   // Arrivals already chimed for (by client id), and whether this chat is muted.
   const chimed = useRef(new Set<string>());
@@ -444,9 +450,11 @@ export function ChatScreen({
         .subscribe((status) => {
           if (status === "SUBSCRIBED") {
             secureRef.current = secure;
-            if (!blockedRef.current) {
+            if (shareRef.current) {
               // "In the chat": both people can see the other has it open.
               void channel.track({ at: new Date().toISOString() });
+            }
+            if (!blockedRef.current) {
               // Opening the chat reads it: tell them now (for "Seen").
               void channel.send({ type: "broadcast", event: "read", payload: { userId: viewer.id, at: new Date().toISOString() } });
             }
@@ -490,12 +498,15 @@ export function ChatScreen({
 
   useEffect(() => {
     blockedRef.current = blocked;
+    const share = !blocked && showActivity;
+    const changed = shareRef.current !== share;
+    shareRef.current = share;
     const channel = channelRef.current;
-    if (!channel || channel.state !== "joined") return;
-    // Leave (or rejoin) the conversation's "in the chat" presence with the block.
-    if (blocked) void channel.untrack();
-    else void channel.track({ at: new Date().toISOString() });
-  }, [blocked]);
+    if (!changed || !channel || channel.state !== "joined") return;
+    // Leave (or rejoin) the conversation's "in the chat" presence.
+    if (share) void channel.track({ at: new Date().toISOString() });
+    else void channel.untrack();
+  }, [blocked, showActivity]);
 
   // Mark read when something new from them arrives (and tell them, for "Seen").
   const lastFromThem = [...items].reverse().find((item) => item.message.senderId !== viewer.id)?.message.id;

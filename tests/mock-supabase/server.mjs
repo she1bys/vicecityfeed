@@ -25,7 +25,7 @@ function reset() {
   db = {
     profiles: Object.values(USERS).map((u, i) => ({
       id: u.id, handle: u.handle, display_name: u.display_name, bio: "", avatar_url: i === 0 ? "/avatars/lucia.webp" : "/avatars/cal-hampton.webp",
-      role: "member", theme: null, created_at: new Date(now - 86_400_000).toISOString(),
+      role: "member", theme: null, show_activity: true, created_at: new Date(now - 86_400_000).toISOString(),
     })),
     community_posts: [
       { id: "dddddddd-0000-4000-8000-000000000001", author_id: USERS.lucia.id, body: "Hello from Lucia #GTA6", reply_to: null, hidden: false, created_at: new Date(now - 7_200_000).toISOString() },
@@ -513,6 +513,16 @@ createServer(async (req, res) => {
       return rows.length ? send(res, 200, rows[0]) : send(res, 406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: "The result contains 0 rows" });
     }
     return send(res, prefer.includes("return=representation") ? 200 : 204, prefer.includes("return=representation") ? rows : undefined);
+  }
+
+  if (req.method === "PATCH" && table === "profiles") {
+    if (!viewer) return send(res, 401, { message: "JWT required" });
+    const body = await readBody(req);
+    for (const row of applyFilters(db.profiles, url.searchParams).filter((p) => p.id === viewer.id)) {
+      if (typeof body?.show_activity === "boolean") row.show_activity = body.show_activity;
+      if (typeof body?.theme === "string") row.theme = body.theme;
+    }
+    return send(res, 204);
   }
 
   if (req.method === "PATCH" && table === "conversation_members") {

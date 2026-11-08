@@ -25,3 +25,17 @@ export async function saveThemePreference(theme: string): Promise<SaveThemeResul
     .eq("id", user.id);
   return { saved: error ? "error" : "account" };
 }
+
+/** "Show activity status" (Settings > Social). Saved to the profile. */
+export async function saveShowActivity(on: boolean): Promise<{ ok: boolean }> {
+  const parsed = z.boolean().safeParse(on);
+  if (!parsed.success) return { ok: false };
+  const user = await getCurrentUser();
+  if (!user) return { ok: false };
+  const supabase = await createServerSupabase();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ show_activity: parsed.data })
+    .eq("id", user.id);
+  return { ok: !error };
+}

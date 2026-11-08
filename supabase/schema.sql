@@ -2050,3 +2050,11 @@ as $$
     and not public.is_blocked_between(p_recipient, p_actor);
 $$;
 revoke all on function public.notify(uuid, uuid, uuid, text) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Activity status ("Active now" / "In the chat") can be turned off
+-- ---------------------------------------------------------------------------
+
+-- Off: you don't share when you're active, and you don't see others' either.
+alter table public.profiles add column if not exists show_activity boolean not null default true;
+grant update (show_activity) on public.profiles to authenticated;

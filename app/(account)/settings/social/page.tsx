@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { Avatar } from "@/components/account/Avatar";
+import { ActivityStatusToggle } from "@/components/settings/ActivityStatusToggle";
 import { CopyProfileLink } from "@/components/settings/CopyProfileLink";
 import { PreviewNotice, SettingsSection } from "@/components/settings/SettingsCard";
 import {
@@ -94,6 +95,10 @@ export default async function SocialSettingsPage() {
             </div>
           ))}
         </dl>
+      </SettingsSection>
+
+      <SettingsSection title="Privacy" id="privacy">
+        <ActivityStatusToggle />
       </SettingsSection>
 
       <SettingsSection title="Followers" id="followers">
