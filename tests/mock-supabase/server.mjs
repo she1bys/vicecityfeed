@@ -68,7 +68,7 @@ function userFromRequest(req) {
 
 function feedRows(viewer) {
   return db.community_posts
-    .filter((p) => !p.hidden)
+    .filter((p) => !p.hidden && !(viewer && blockedBetween(viewer.id, p.author_id)))
     .map((p) => {
       const author = db.profiles.find((pr) => pr.id === p.author_id);
       return {
@@ -368,13 +368,17 @@ createServer(async (req, res) => {
     const created = [];
     for (const row of rows) {
       if (table === "community_posts") {
-        if (row.author_id !== viewer.id) return send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
+        const parent = row.reply_to ? db.community_posts.find((p) => p.id === row.reply_to) : null;
+        if (row.author_id !== viewer.id || (parent && blockedBetween(viewer.id, parent.author_id))) {
+          return send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
+        }
         if (!String(row.body || "").trim()) return send(res, 400, { code: "23514", message: "check constraint" });
         const post = { id: uuid(), hidden: false, reply_to: null, created_at: new Date().toISOString(), ...row };
         db.community_posts.push(post);
         created.push(post);
       } else if (table === "post_reactions") {
-        if (row.user_id !== viewer.id) return send(res, 403, { code: "42501", message: "rls" });
+        const target = db.community_posts.find((p) => p.id === row.post_id);
+        if (row.user_id !== viewer.id || (target && blockedBetween(viewer.id, target.author_id))) return send(res, 403, { code: "42501", message: "rls" });
         const exists = db.post_reactions.some((r) => r.post_id === row.post_id && r.user_id === row.user_id && r.reaction === row.reaction);
         if (!exists) db.post_reactions.push({ ...row, created_at: new Date().toISOString() });
       } else if (table === "post_reports") {
@@ -382,7 +386,7 @@ createServer(async (req, res) => {
         const exists = db.post_reports.some((r) => r.post_id === row.post_id && r.reporter_id === row.reporter_id);
         if (!exists) db.post_reports.push({ ...row, id: uuid(), status: "open", created_at: new Date().toISOString() });
       } else if (table === "profile_follows") {
-        if (row.follower_id !== viewer.id) return send(res, 403, { code: "42501", message: "rls" });
+        if (row.follower_id !== viewer.id || blockedBetween(row.follower_id, row.following_id)) return send(res, 403, { code: "42501", message: "rls" });
         const exists = db.profile_follows.some((f) => f.follower_id === row.follower_id && f.following_id === row.following_id);
         if (!exists) db.profile_follows.push({ ...row, created_at: new Date().toISOString() });
       } else if (table === "post_images") {
@@ -442,6 +446,10 @@ createServer(async (req, res) => {
         if (!db.blocks.some((b) => b.blocker_id === row.blocker_id && b.blocked_id === row.blocked_id)) {
           db.blocks.push({ ...row, created_at: new Date().toISOString() });
         }
+        // Like the database trigger: blocking ends follows both ways.
+        db.profile_follows = db.profile_follows.filter(
+          (f) => !((f.follower_id === row.blocker_id && f.following_id === row.blocked_id) || (f.follower_id === row.blocked_id && f.following_id === row.blocker_id)),
+        );
       } else {
         return send(res, 403, { message: `insert into ${table} not supported` });
       }

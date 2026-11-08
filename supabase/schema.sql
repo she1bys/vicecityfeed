@@ -1927,3 +1927,126 @@ begin
       )$p$;
   end if;
 end $$;
+
+-- ---------------------------------------------------------------------------
+-- Social: blocking also covers posts, replies, likes and follows
+-- ---------------------------------------------------------------------------
+
+-- Members who block each other no longer see each other's posts or replies.
+-- (Same columns as above, plus the block check. Signed-out readers see all.)
+create or replace view public.post_feed with (security_invoker = true) as
+select
+  p.id,
+  p.body,
+  p.created_at,
+  p.reply_to,
+  p.author_id,
+  pr.handle,
+  pr.display_name,
+  pr.avatar_url,
+  pr.role,
+  (select count(*) from public.post_reactions r where r.post_id = p.id and r.reaction = 'like') as like_count,
+  (select count(*) from public.community_posts c where c.reply_to = p.id and c.hidden = false) as reply_count,
+  exists (
+    select 1 from public.post_reactions r
+    where r.post_id = p.id and r.reaction = 'like' and r.user_id = auth.uid()
+  ) as liked,
+  exists (
+    select 1 from public.post_reactions r
+    where r.post_id = p.id and r.reaction = 'bookmark' and r.user_id = auth.uid()
+  ) as bookmarked,
+  coalesce((
+    select json_agg(json_build_object('url', i.url, 'alt', i.alt, 'width', i.width, 'height', i.height) order by i.position)
+    from public.post_images i where i.post_id = p.id
+  ), '[]'::json) as images,
+  (
+    select json_build_object(
+      'options', pl.options,
+      'endsAt', pl.ends_at,
+      'counts', public.poll_counts(p.id),
+      'myVote', (select v.option_index from public.poll_votes v where v.post_id = p.id and v.user_id = auth.uid())
+    )
+    from public.polls pl where pl.post_id = p.id
+  ) as poll
+from public.community_posts p
+join public.profiles pr on pr.id = p.author_id
+where p.hidden = false
+  and (auth.uid() is null or not public.is_blocked_between(auth.uid(), p.author_id));
+grant select on public.post_feed to anon, authenticated;
+
+-- The author of a post (for the block checks below; works on hidden posts too).
+create or replace function public.post_author(p_post uuid)
+returns uuid
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select author_id from public.community_posts where id = p_post;
+$$;
+revoke all on function public.post_author(uuid) from public, anon;
+grant execute on function public.post_author(uuid) to authenticated;
+
+-- No replying to someone you blocked, or who blocked you.
+drop policy if exists "Members can create posts" on public.community_posts;
+create policy "Members can create posts" on public.community_posts for insert to authenticated
+  with check (
+    author_id = auth.uid()
+    and (reply_to is null or not public.is_blocked_between(auth.uid(), public.post_author(reply_to)))
+  );
+
+-- Likes and bookmarks: not on posts by someone a block stands between.
+drop policy if exists "Users manage own reactions" on public.post_reactions;
+drop policy if exists "Users add own reactions" on public.post_reactions;
+create policy "Users add own reactions" on public.post_reactions for insert to authenticated
+  with check (user_id = auth.uid() and not public.is_blocked_between(auth.uid(), public.post_author(post_id)));
+drop policy if exists "Users change own reactions" on public.post_reactions;
+create policy "Users change own reactions" on public.post_reactions for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "Users remove own reactions" on public.post_reactions;
+create policy "Users remove own reactions" on public.post_reactions for delete to authenticated
+  using (user_id = auth.uid());
+
+-- Follows: no following across a block (unfollowing always works).
+drop policy if exists "Users manage own follows" on public.profile_follows;
+drop policy if exists "Users follow" on public.profile_follows;
+create policy "Users follow" on public.profile_follows for insert to authenticated
+  with check (follower_id = auth.uid() and not public.is_blocked_between(follower_id, following_id));
+drop policy if exists "Users unfollow" on public.profile_follows;
+create policy "Users unfollow" on public.profile_follows for delete to authenticated
+  using (follower_id = auth.uid());
+
+-- Blocking someone ends follows in both directions and clears notifications between you.
+create or replace function public.unfollow_on_block()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  delete from public.profile_follows
+  where (follower_id = new.blocker_id and following_id = new.blocked_id)
+     or (follower_id = new.blocked_id and following_id = new.blocker_id);
+  delete from public.notifications
+  where (recipient_id = new.blocker_id and actor_id = new.blocked_id)
+     or (recipient_id = new.blocked_id and actor_id = new.blocker_id);
+  return new;
+end;
+$$;
+drop trigger if exists blocks_unfollow on public.blocks;
+create trigger blocks_unfollow after insert on public.blocks
+  for each row execute procedure public.unfollow_on_block();
+
+-- No notifications (mentions, replies, likes, follows) across a block.
+create or replace function public.notify(p_recipient uuid, p_actor uuid, p_post uuid, p_kind text)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  insert into public.notifications (recipient_id, actor_id, post_id, kind)
+  select p_recipient, p_actor, p_post, p_kind
+  where p_recipient is not null and p_recipient <> p_actor
+    and not public.is_blocked_between(p_recipient, p_actor);
+$$;
+revoke all on function public.notify(uuid, uuid, uuid, text) from public, anon, authenticated;
