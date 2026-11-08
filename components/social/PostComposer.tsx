@@ -2,11 +2,11 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { BarChart3, ImagePlus, Plus, X } from "lucide-react";
 import { createPost, type PostFormState } from "@/app/actions/social";
 import { Avatar } from "@/components/account/Avatar";
 import { POLL_DAYS, POLL_OPTION_MAX, POST_IMAGE_BYTES, POST_IMAGE_MAX, POST_MAX_LENGTH } from "@/lib/limits";
+import { AttachedImages } from "@/components/social/AttachedImages";
 import { prepareImage, type PreparedImage } from "@/components/social/prepare-image";
 import { useAccount } from "@/lib/use-account";
 
@@ -257,39 +257,14 @@ export function PostComposer({
           </p>
         ) : null}
         {images.length ? (
-          <ul className={`mt-2 grid gap-2 ${images.length > 1 ? "grid-cols-2" : ""}`} aria-label="Attached images">
-            {images.map((image, index) => (
-              <li key={image.preview} className="fx-enter overflow-hidden rounded-2xl border border-white/10 bg-raised">
-                <div className="relative aspect-video">
-                  <Image src={image.preview} alt={image.alt || `Attached image ${index + 1}`} fill unoptimized sizes="300px" className="object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      URL.revokeObjectURL(image.preview);
-                      setImages((current) => current.filter((_, i) => i !== index));
-                    }}
-                    aria-label={`Remove image ${index + 1}`}
-                    className="absolute top-1.5 right-1.5 inline-flex size-9 items-center justify-center rounded-full bg-black/75 text-white hover:bg-black"
-                  >
-                    <X aria-hidden className="size-4" />
-                  </button>
-                </div>
-                <label className="block px-2 py-1.5">
-                  <span className="sr-only">Describe image {index + 1}</span>
-                  <input
-                    value={image.alt}
-                    maxLength={420}
-                    onChange={(event) => {
-                      const alt = event.target.value;
-                      setImages((current) => current.map((item, i) => (i === index ? { ...item, alt } : item)));
-                    }}
-                    placeholder="Describe this image (for screen readers)"
-                    className="min-h-9 w-full bg-transparent text-sm text-white placeholder:text-white/45 focus-visible:outline-none"
-                  />
-                </label>
-              </li>
-            ))}
-          </ul>
+          <AttachedImages
+            images={images}
+            onChange={setImages}
+            onRemove={(index) => {
+              URL.revokeObjectURL(images[index].preview);
+              setImages((current) => current.filter((_, i) => i !== index));
+            }}
+          />
         ) : null}
         {poll ? (
           <fieldset className="fx-enter mt-3 rounded-2xl border border-white/15 p-3">

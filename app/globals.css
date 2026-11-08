@@ -1620,3 +1620,9 @@ html:has(.chat-screen) .offline-banner-wrap {
     overscroll-behavior-y: contain;
   }
 }
+
+/* New post photos: the others slide into place while one is dragged. */
+.attached-image {
+  transition: transform var(--dur) var(--ease-out);
+  touch-action: pan-y;
+}
