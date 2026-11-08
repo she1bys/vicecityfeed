@@ -6,6 +6,7 @@ import { HydrationMarker } from "@/components/HydrationMarker";
 import { MessageNotifier } from "@/components/MessageNotifier";
 import { PresenceTracker } from "@/components/PresenceTracker";
 import { NavigationProgress } from "@/components/NavigationProgress";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { CRITICAL_CSS } from "@/lib/critical-css";
 import { SITE } from "@/lib/site";
@@ -138,6 +139,7 @@ export default function RootLayout({
         <PresenceTracker />
         <MessageNotifier />
         <NavigationProgress />
+        <OfflineBanner />
         <Suspense fallback={null}>
           <ScrollToTop />
         </Suspense>

@@ -1567,3 +1567,19 @@ html {
 .social-shell {
   min-height: calc(100dvh - var(--header-total-max));
 }
+
+/* Offline notice: bottom centre, above the tab bar (or the chat composer). */
+.offline-banner-wrap {
+  left: max(1rem, env(safe-area-inset-left));
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(5.25rem + env(safe-area-inset-bottom));
+}
+html:has(.chat-screen) .offline-banner-wrap {
+  bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .offline-banner-wrap,
+  html:has(.chat-screen) .offline-banner-wrap {
+    bottom: 1.5rem;
+  }
+}
