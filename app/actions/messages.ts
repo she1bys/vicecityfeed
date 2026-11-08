@@ -313,7 +313,9 @@ export async function setBlocked(otherId: string, blocked: boolean): Promise<{ o
   const { error } = blocked
     ? await blocks.upsert({ blocker_id: profile.id, blocked_id: otherId }, { onConflict: "blocker_id,blocked_id", ignoreDuplicates: true })
     : await blocks.delete().eq("blocker_id", profile.id).eq("blocked_id", otherId);
-  revalidatePath("/social/messages");
+  // A block also changes feeds, follows and profile counts.
+  revalidatePath("/social", "layout");
+  revalidatePath("/u/[handle]", "page");
   return { ok: !error };
 }
 

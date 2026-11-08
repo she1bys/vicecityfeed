@@ -238,11 +238,16 @@ export const getWhoToFollow = cache(async function getWhoToFollow(viewerId: stri
   const supabase = await createServerSupabase();
   let exclude: string[] = [];
   if (viewerId) {
-    const { data: follows } = await supabase
-      .from("profile_follows")
-      .select("following_id")
-      .eq("follower_id", viewerId);
-    exclude = [viewerId, ...(follows ?? []).map((row) => row.following_id as string)];
+    const [{ data: follows }, { data: blocked }] = await Promise.all([
+      supabase.from("profile_follows").select("following_id").eq("follower_id", viewerId),
+      // Only your own blocks are readable; people who blocked you can't be followed anyway.
+      supabase.from("blocks").select("blocked_id").eq("blocker_id", viewerId),
+    ]);
+    exclude = [
+      viewerId,
+      ...(follows ?? []).map((row) => row.following_id as string),
+      ...(blocked ?? []).map((row) => row.blocked_id as string),
+    ];
   }
   let query = supabase
     .from("profiles")
