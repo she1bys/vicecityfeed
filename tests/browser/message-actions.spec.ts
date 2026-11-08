@@ -225,7 +225,7 @@ test.describe('on a phone', () => {
     await sheet(page).getByRole('button', { name: 'Tap again to unsend for everyone' }).click();
 
     await expect(page.locator(`[data-message-id="${sent.id}"]`)).toHaveCount(0);
-    await expect(page.getByRole('status')).toHaveText('Message unsent');
+    await expect(page.getByRole('status').filter({ hasText: 'Message unsent' })).toBeVisible();
     await expect.poll(async () => (await state(page)).messages.some((m) => m.id === sent.id)).toBe(false);
     const after = await state(page);
     expect(after.storage).toEqual({});
@@ -603,7 +603,7 @@ test.describe('presence, blocking and muting', () => {
     await open(page);
     await page.getByRole('button', { name: 'Conversation options' }).click();
     await page.getByRole('dialog', { name: 'Conversation options' }).getByRole('button', { name: 'Mute messages' }).click();
-    await expect(page.getByRole('status')).toHaveText('Messages muted');
+    await expect(page.getByRole('status').filter({ hasText: 'Messages muted' })).toBeVisible();
     await expect(page.locator('header').getByRole('img', { name: 'Muted' })).toBeVisible();
     await expect
       .poll(async () => (await state(page)).conversation_members.find((m) => m.user_id === USERS.shelbys.id) as unknown as { muted: boolean })
@@ -998,5 +998,71 @@ test.describe('offline', () => {
     expect(await page.locator('.chat-screen').boundingBox()).toEqual(before);
     // "Back online" goes away by itself.
     await expect(banner).toHaveText('', { timeout: 5000 });
+  });
+});
+
+test.describe('pull to refresh', () => {
+  test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+
+  const luciaHeaders = () => {
+    const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const exp = Math.floor(Date.now() / 1000) + 86_400;
+    const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USERS.lucia.id, exp, role: 'authenticated', aud: 'authenticated' })}.sig`;
+    return { Authorization: `Bearer ${token}`, apikey: 'anon', 'Content-Type': 'application/json' };
+  };
+
+  /** A real finger drag (touch events), from y0 down to y1. */
+  async function drag(page: Page, y0: number, y1: number) {
+    const cdp = await page.context().newCDPSession(page);
+    const point = (y: number) => [{ x: 200, y, id: 1 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(y0) });
+    for (let y = y0; y <= y1; y += 12) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(y) });
+    }
+    return {
+      release: () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+    };
+  }
+
+  test('pulling down the Social feed shows a spinner and brings in new posts; a short pull does nothing', async ({ page }) => {
+    await page.goto('/social/');
+    await expect(page.getByText('Hello from Lucia')).toBeVisible();
+    await page.waitForTimeout(500);
+    const created = await page.request.post(`${MOCK}/rest/v1/community_posts`, {
+      headers: luciaHeaders(),
+      data: { author_id: USERS.lucia.id, body: 'Fresh from the pull' },
+    });
+    expect(created.status()).toBe(201);
+    const spinner = page.locator('.pull-refresh-spinner');
+
+    // A short pull springs back without refreshing.
+    let finger = await drag(page, 300, 360);
+    expect(Number(await spinner.evaluate((el) => getComputedStyle(el).opacity))).toBeGreaterThan(0);
+    await finger.release();
+    await page.waitForTimeout(800);
+    await expect(page.getByText('Fresh from the pull')).toHaveCount(0);
+
+    // A full pull refreshes.
+    finger = await drag(page, 300, 520);
+    await expect(spinner).toHaveAttribute('data-ready', '');
+    await finger.release();
+    await expect(spinner).toHaveAttribute('data-refreshing', '');
+    await expect(page.getByText('Fresh from the pull')).toBeVisible();
+    await expect(spinner).not.toHaveAttribute('data-refreshing', '');
+  });
+
+  test('pulling down the inbox brings in a new message', async ({ page }) => {
+    await page.goto('/social/messages/');
+    const row = page.getByRole('list', { name: 'Conversations' }).getByRole('link', { name: /Lucia/ });
+    await expect(row).toBeVisible();
+    await page.waitForTimeout(500);
+    const sent = await page.request.post(`${MOCK}/rest/v1/messages`, {
+      headers: luciaHeaders(),
+      data: { conversation_id: CONVERSATION, sender_id: USERS.lucia.id, body: 'Pulled in fresh' },
+    });
+    expect(sent.status()).toBe(201);
+    const finger = await drag(page, 320, 540);
+    await finger.release();
+    await expect(row).toContainText('Pulled in fresh');
   });
 });
