@@ -1118,3 +1118,45 @@ test.describe('account menu', () => {
     await expect(page.locator('[data-account-nav="signed-out"]')).toBeVisible();
   });
 });
+
+test.describe('account menu on phones', () => {
+  test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+
+  test('the Account tab opens the same menu as a bottom sheet', async ({ page }) => {
+    await page.goto('/social/');
+    const tab = page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: /^Account/ });
+    await tab.click();
+    const sheet = page.getByRole('dialog', { name: 'Account menu' });
+    await expect(sheet).toBeVisible();
+    await expect(tab).toHaveAttribute('aria-expanded', 'true');
+    const menu = sheet.getByRole('navigation', { name: 'Account' });
+    await expect(menu.getByRole('link', { name: 'shelbys, view your profile' })).toBeVisible();
+    for (const name of ['Notifications', 'Messages', 'Bookmarks']) await expect(menu.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
+    await expect(menu.getByRole('button', { name: 'Log Out' })).toBeVisible();
+
+    // A bottom sheet: full width, resting on the bottom of the screen (once it has slid in).
+    const panel = sheet.locator('[data-account-sheet]');
+    await expect.poll(async () => {
+      const box = (await panel.boundingBox())!;
+      return [Math.round(box.x), Math.round(box.width), Math.round(box.y + box.height)];
+    }).toEqual([0, 393, 852]);
+
+    // Sections expand here too.
+    await menu.getByRole('button', { name: 'Friends' }).click();
+    await expect(menu.getByRole('link', { name: 'Find people' })).toBeVisible();
+
+    // Cancel closes it; a link takes you there and closes it.
+    await sheet.getByRole('button', { name: 'Cancel' }).click();
+    await expect(sheet).toHaveCount(0);
+    await tab.click();
+    await page.getByRole('dialog', { name: 'Account menu' }).getByRole('link', { name: /^Bookmarks/ }).click();
+    await expect(page).toHaveURL(/\/social\/bookmarks\/$/);
+    await expect(page.getByRole('dialog', { name: 'Account menu' })).toHaveCount(0);
+
+    // Log Out works from the sheet.
+    await tab.click();
+    await page.getByRole('dialog', { name: 'Account menu' }).getByRole('button', { name: 'Log Out' }).click();
+    await expect(page).toHaveURL(/127\.0\.0\.1:3101\/$/);
+    await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Sign in' })).toBeVisible();
+  });
+});
