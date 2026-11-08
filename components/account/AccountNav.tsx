@@ -1,91 +1,20 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Loader2, UserRound } from "lucide-react";
-import { useFormStatus } from "react-dom";
-import { signOut } from "@/app/actions/auth";
+import { UserRound } from "lucide-react";
+import { AccountMenuList } from "@/components/account/AccountMenu";
 import { useAccount } from "@/lib/use-account";
 import { usePresence } from "@/lib/use-presence";
 import { useUnreadMessages, useUnreadNotifications } from "@/lib/use-unread";
 
-const rowClass =
-  "tap-press flex min-h-[3.25rem] w-full items-center gap-3 px-5 text-left text-[15px] font-semibold text-white transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:outline-none";
-const subRowClass =
-  "tap-press flex min-h-11 w-full items-center px-5 pl-8 text-sm font-medium text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:bg-white/[0.08] focus-visible:text-white focus-visible:outline-none";
-
-function Count({ value, label }: { value: number; label: string }) {
-  if (!value) return null;
-  return (
-    <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-vice-pink px-1.5 text-[11px] font-bold text-accent-ink tabular-nums">
-      <span aria-hidden>{value > 99 ? "99+" : value}</span>
-      <span className="sr-only">
-        {value} {label}
-      </span>
-    </span>
-  );
-}
-
-/** A row that opens a few links below it (Account, Friends). */
-function Section({
-  title,
-  open,
-  onToggle,
-  children,
-}: {
-  title: string;
-  open: boolean;
-  onToggle: () => void;
-  children: ReactNode;
-}) {
-  const id = useId();
-  const view = usePresence(open);
-  return (
-    <li>
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle} className={rowClass}>
-        {title}
-        <ChevronDown
-          aria-hidden
-          className={`ml-auto size-4 text-white/80 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-        />
-      </button>
-      {view.mounted ? (
-        <ul id={id} data-state={view.state} className="fx fx-drop pb-2">
-          {children}
-        </ul>
-      ) : null}
-    </li>
-  );
-}
-
-function SubLink({ href, children, onNavigate }: { href: string; children: ReactNode; onNavigate: () => void }) {
-  return (
-    <li>
-      <Link href={href} onClick={onNavigate} className={subRowClass}>
-        {children}
-      </Link>
-    </li>
-  );
-}
-
-function LogOutButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button type="submit" disabled={pending} className={`${rowClass} disabled:opacity-70`}>
-      Log Out
-      {pending ? <Loader2 aria-label="Logging out" className="ml-auto size-4 animate-spin text-white/70" /> : null}
-    </button>
-  );
-}
-
-/** Header account control (tablet and desktop; phones use the tab bar). */
+/** Header account control (tablet and desktop; on phones the Account tab opens the same menu). */
 export function AccountNav() {
   const state = useAccount();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [section, setSection] = useState<"account" | "friends" | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -120,7 +49,6 @@ export function AccountNav() {
   if (state.profile) {
     const { handle, displayName, avatarUrl } = state.profile;
     const close = () => setOpen(false);
-    const toggle = (name: "account" | "friends") => setSection((current) => (current === name ? null : name));
     const unreadTotal = unreadMessages + unreadNotifications;
     return (
       <div ref={rootRef} className="relative" data-account-nav="signed-in">
@@ -130,10 +58,7 @@ export function AccountNav() {
           aria-expanded={open}
           aria-controls={panelId}
           aria-label={`Your account, @${handle}${unreadTotal ? `, ${unreadTotal} unread` : ""}`}
-          onClick={() => {
-            setOpen((value) => !value);
-            setSection(null);
-          }}
+          onClick={() => setOpen((value) => !value)}
           className="group relative inline-flex size-12 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-white"
         >
           <span
@@ -168,52 +93,12 @@ export function AccountNav() {
             data-account-menu
             className="fx fx-drop absolute top-full right-0 z-[60] mt-3 w-72 origin-top-right overflow-hidden rounded-xl border border-white/10 bg-surface shadow-[0_18px_50px_rgb(0_0_0/0.55)]"
           >
-            <nav aria-label="Account">
-              <ul className="divide-y divide-white/10">
-                <li>
-                  <Link
-                    href={`/u/${handle}/`}
-                    onClick={close}
-                    aria-label={`${handle}, view your profile`}
-                    className="tap-press flex min-h-[3.5rem] items-center px-5 text-[15px] font-extrabold tracking-wide text-vice-pink uppercase transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:outline-none"
-                  >
-                    <span className="truncate">{handle}</span>
-                  </Link>
-                </li>
-                <Section title="Account" open={section === "account"} onToggle={() => toggle("account")}>
-                  <SubLink href="/settings/profile/" onNavigate={close}>Edit profile</SubLink>
-                  <SubLink href="/settings/preferences/" onNavigate={close}>Preferences</SubLink>
-                  <SubLink href="/settings/security/" onNavigate={close}>Security</SubLink>
-                </Section>
-                <li>
-                  <Link href="/social/notifications/" onClick={close} className={rowClass}>
-                    Notifications
-                    <Count value={unreadNotifications} label="unread" />
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/social/messages/" onClick={close} className={rowClass}>
-                    Messages
-                    <Count value={unreadMessages} label="unread" />
-                  </Link>
-                </li>
-                <Section title="Friends" open={section === "friends"} onToggle={() => toggle("friends")}>
-                  <SubLink href="/settings/social/#followers" onNavigate={close}>Followers</SubLink>
-                  <SubLink href="/settings/social/#following" onNavigate={close}>Following</SubLink>
-                  <SubLink href="/social/connect/" onNavigate={close}>Find people</SubLink>
-                </Section>
-                <li>
-                  <Link href="/social/bookmarks/" onClick={close} className={rowClass}>
-                    Bookmarks
-                  </Link>
-                </li>
-                <li>
-                  <form action={signOut}>
-                    <LogOutButton />
-                  </form>
-                </li>
-              </ul>
-            </nav>
+            <AccountMenuList
+              handle={handle}
+              unreadMessages={unreadMessages}
+              unreadNotifications={unreadNotifications}
+              onNavigate={close}
+            />
           </div>
         ) : null}
       </div>
