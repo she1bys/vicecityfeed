@@ -34,7 +34,7 @@ function move<T>(list: T[], from: number, to: number): T[] {
  * and `style={liftStyle(key, index)}`; buttons that must not start a drag
  * `data-reorder-ignore`; the keyboard grip `data-reorder-grip`.
  */
-export function useDragReorder<T>({
+export function useDragReorder<T, List extends HTMLElement = HTMLUListElement>({
   items,
   keyOf,
   onChange,
@@ -47,12 +47,12 @@ export function useDragReorder<T>({
   onChange: (items: T[]) => void;
   /** Items per row, for the Up and Down arrow keys (1 = a single row or column). */
   columns?: number;
-  /** "x": the lifted item only moves sideways (a single row that clips overflow). */
-  axis?: "x";
+  /** Lock movement to one direction: "x" for a row, "y" for a list. */
+  axis?: "x" | "y";
   /** For announcements, e.g. "Image" or "Photo". */
   noun: string;
 }) {
-  const listRef = useRef<HTMLUListElement>(null);
+  const listRef = useRef<List>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
   const itemsRef = useRef(items);
@@ -172,8 +172,7 @@ export function useDragReorder<T>({
       // Over another item's cell: take its place.
       const to = current.slots.findIndex(
         (slot) =>
-          e.clientX >= slot.left &&
-          e.clientX <= slot.right &&
+          (axis === "y" || (e.clientX >= slot.left && e.clientX <= slot.right)) &&
           (axis === "x" || (e.clientY >= slot.top && e.clientY <= slot.bottom)),
       );
       const from = indexOf(current.key);
@@ -184,6 +183,13 @@ export function useDragReorder<T>({
       const current = dragRef.current;
       cleanup();
       if (!current) return;
+      // The click that ends a drag is not a tap on the item (e.g. play this track).
+      const swallow = (click: MouseEvent) => {
+        click.preventDefault();
+        click.stopPropagation();
+      };
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      window.setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
       setAnnouncement(`${noun} moved to position ${indexOf(current.key) + 1} of ${itemsRef.current.length}.`);
       // Glide into its cell above the others, then drop the lifted look.
       setSettling(current.key);
@@ -223,9 +229,10 @@ export function useDragReorder<T>({
     if (!drag || drag.key !== key) return undefined;
     const slot = drag.slots[index];
     if (!slot) return undefined;
+    const dx = axis === "y" ? 0 : drag.x - drag.grabX - slot.left;
     const dy = axis === "x" ? 0 : drag.y - drag.grabY - slot.top;
     return {
-      transform: `translate(${drag.x - drag.grabX - slot.left}px, ${dy}px) scale(1.04)`,
+      transform: `translate(${dx}px, ${dy}px) scale(${axis === "y" ? 1.02 : 1.04})`,
       transition: "none",
     };
   }
