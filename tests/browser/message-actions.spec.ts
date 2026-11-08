@@ -1066,3 +1066,55 @@ test.describe('pull to refresh', () => {
     await expect(row).toContainText('Pulled in fresh');
   });
 });
+
+test.describe('account menu', () => {
+  test.use({ viewport: { width: 1280, height: 860 } });
+
+  test('the avatar opens the account menu: handle, sections that expand, links, Escape and Log Out', async ({ page }) => {
+    await page.goto('/social/');
+    const avatar = page.getByRole('button', { name: /^Your account, @shelbys/ });
+    await expect(avatar).toBeVisible();
+    await avatar.click();
+    await expect(avatar).toHaveAttribute('aria-expanded', 'true');
+    const menu = page.getByRole('navigation', { name: 'Account' });
+    await expect(menu.getByRole('link', { name: /shelbys, view your profile/i })).toHaveAttribute('href', '/u/shelbys/');
+    for (const name of ['Notifications', 'Messages', 'Bookmarks']) await expect(menu.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
+
+    // Account and Friends open their links; only one at a time.
+    const account = menu.getByRole('button', { name: 'Account' });
+    await account.click();
+    await expect(account).toHaveAttribute('aria-expanded', 'true');
+    await expect(menu.getByRole('link', { name: 'Edit profile' })).toBeVisible();
+    await menu.getByRole('button', { name: 'Friends' }).click();
+    await expect(menu.getByRole('link', { name: 'Followers' })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'Edit profile' })).toHaveCount(0);
+
+    // The menu lines up with the avatar's right edge and stays on screen.
+    const a = (await avatar.boundingBox())!;
+    const m = (await page.locator('[data-account-menu]').boundingBox())!;
+    expect(Math.abs(a.x + a.width - (m.x + m.width))).toBeLessThan(1);
+    expect(m.x).toBeGreaterThan(0);
+
+    // Escape closes it and puts focus back on the avatar.
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(avatar).toBeFocused();
+
+    // A link takes you there and closes the menu.
+    await avatar.click();
+    await page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: /^Messages/ }).click();
+    await expect(page).toHaveURL(/\/social\/messages\/$/);
+    await expect(page.getByRole('navigation', { name: 'Account' })).toHaveCount(0);
+
+    // Clicking outside closes it.
+    await avatar.click();
+    await page.mouse.click(40, 500);
+    await expect(page.getByRole('navigation', { name: 'Account' })).toHaveCount(0);
+
+    // Log Out signs you out.
+    await avatar.click();
+    await page.getByRole('navigation', { name: 'Account' }).getByRole('button', { name: 'Log Out' }).click();
+    await expect(page).toHaveURL(/127\.0\.0\.1:3101\/$/);
+    await expect(page.locator('[data-account-nav="signed-out"]')).toBeVisible();
+  });
+});
