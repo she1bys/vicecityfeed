@@ -876,3 +876,59 @@ test.describe('no jumping while pages load', () => {
     expect(response?.status()).toBe(404);
   });
 });
+
+test.describe('blocking across Social', () => {
+  test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+
+  const SHELBYS_POST = 'dddddddd-0000-4000-8000-000000000002';
+  const tokenFor = (user: keyof typeof USERS) => {
+    const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const exp = Math.floor(Date.now() / 1000) + 86_400;
+    return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USERS[user].id, exp, role: 'authenticated', aud: 'authenticated' })}.sig`;
+  };
+
+  test('block from a profile: posts, follows and likes stop both ways, and Unblock restores them', async ({ page, context }) => {
+    // Follow Lucia first, so we can see the block end it.
+    await page.goto('/u/lucia/');
+    await page.getByRole('button', { name: 'Follow @lucia' }).click();
+    await expect.poll(async () => (await page.request.get(`${MOCK}/__state`).then((r) => r.json())).profile_follows).toHaveLength(1);
+    await expect(page.getByText('Hello from Lucia')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Block @lucia' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Block @lucia?' });
+    await expect(confirm.getByText("They aren't told.")).toBeVisible();
+    await confirm.getByRole('button', { name: 'Block', exact: true }).click();
+    await expect(page.getByText('You blocked @lucia')).toBeVisible();
+    await expect(page.getByText('Hello from Lucia')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Follow @lucia|Message @lucia/ })).toHaveCount(0);
+    const after = await page.request.get(`${MOCK}/__state`).then((r) => r.json());
+    expect(after.blocks).toEqual([expect.objectContaining({ blocker_id: USERS.shelbys.id, blocked_id: USERS.lucia.id })]);
+    expect(after.profile_follows).toEqual([]);
+
+    // Her post is gone from the timeline too.
+    await page.goto('/social/');
+    await expect(page.getByText('Hi', { exact: true })).toBeVisible();
+    await expect(page.getByText('Hello from Lucia')).toHaveCount(0);
+
+    // Lucia's side: shelbys' posts are gone, and liking, replying or following is refused.
+    await context.clearCookies();
+    await signIn(context, 'lucia');
+    await page.goto('/u/shelbys/');
+    await expect(page.getByText("@shelbys's posts aren't available to you.")).toBeVisible();
+    await expect(page.getByRole('button', { name: /Follow @shelbys|Message @shelbys|Block @shelbys/ })).toHaveCount(0);
+    const headers = { Authorization: `Bearer ${tokenFor('lucia')}`, apikey: 'anon', 'Content-Type': 'application/json' };
+    const like = await page.request.post(`${MOCK}/rest/v1/post_reactions`, { headers, data: { post_id: SHELBYS_POST, user_id: USERS.lucia.id, reaction: 'like' } });
+    const follow = await page.request.post(`${MOCK}/rest/v1/profile_follows`, { headers, data: { follower_id: USERS.lucia.id, following_id: USERS.shelbys.id } });
+    const reply = await page.request.post(`${MOCK}/rest/v1/community_posts`, { headers, data: { author_id: USERS.lucia.id, body: 'hey', reply_to: SHELBYS_POST } });
+    expect([like.status(), follow.status(), reply.status()]).toEqual([403, 403, 403]);
+
+    // Back as shelbys: Unblock on the profile brings everything back.
+    await context.clearCookies();
+    await signIn(context, 'shelbys');
+    await page.goto('/u/lucia/');
+    await page.getByRole('button', { name: 'Unblock @lucia' }).first().click();
+    await expect(page.getByText('Hello from Lucia')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Follow @lucia' })).toBeVisible();
+    await expect.poll(async () => (await page.request.get(`${MOCK}/__state`).then((r) => r.json())).blocks).toEqual([]);
+  });
+});

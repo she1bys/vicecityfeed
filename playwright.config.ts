@@ -1,8 +1,12 @@
+import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
 
 // Fake microphone so voice messages can be recorded in tests.
 const chromium = {
-  executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
+  executablePath:
+    process.env.CHROMIUM_PATH ||
+    ['/usr/bin/chromium', '/opt/pw-browsers/chromium'].find((path) => existsSync(path)) ||
+    undefined,
   args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
 };
 const MOCK = 'http://127.0.0.1:54321';
