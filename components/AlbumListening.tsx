@@ -8,7 +8,7 @@ export function AlbumListening() {
       <PageHeader
         kicker="Official singles"
         title="The Album"
-        description={`${ALBUM.singlesOut} Atlantic singles, in-page. ${ALBUM.trackCountAnnounced - ALBUM.singlesOut} tracks stay locked until ${ALBUM.fullAlbumOn}.`}
+        description={`${ALBUM.singlesOut} Atlantic singles plus Justice’s “Flower In A Hurricane”, in-page. ${ALBUM.trackCountAnnounced - ALBUM.singlesOut} tracks stay locked until ${ALBUM.fullAlbumOn}.`}
       />
       <AlbumPlayer />
     </main>

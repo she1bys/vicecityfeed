@@ -1,14 +1,17 @@
-/** Official GTA VI album singles only — no invented remaining tracks. */
+/** Official GTA VI music only — no invented tracks, lengths or credits. */
 
 export type AlbumTrack = {
   id: string;
   title: string;
   artists: string;
-  durationLabel: string;
-  durationSec: number;
+  /** null when not known yet: the player reports it once the video loads. */
+  durationLabel: string | null;
+  durationSec: number | null;
   youtubeId: string;
   sourceLabel: string;
   officialUrl: string;
+  /** A short tag beside the title (e.g. for songs that are not album singles). */
+  badge?: string;
 };
 
 export const ALBUM = {
@@ -86,6 +89,24 @@ export const ALBUM_SINGLES: AlbumTrack[] = [
     officialUrl: "https://www.youtube.com/watch?v=e2z4tuS4Mbo",
   },
 ];
+
+/** Other official GTA VI songs, played the same way (from the artist's YouTube). */
+export const ALBUM_EXTRAS: AlbumTrack[] = [
+  {
+    id: "flower-in-a-hurricane",
+    title: "Flower In A Hurricane",
+    artists: "Justice (ft. Tame Impala, SZA, King Gizzard & the Lizard Wizard)",
+    durationLabel: null,
+    durationSec: null,
+    youtubeId: "5dPwBWvmcbQ",
+    sourceLabel: "Justice on YouTube",
+    officialUrl: "https://www.youtube.com/watch?v=5dPwBWvmcbQ",
+    badge: "Bonus",
+  },
+];
+
+/** Everything the Album page plays: the singles, then the extras. */
+export const ALBUM_TRACKS: AlbumTrack[] = [...ALBUM_SINGLES, ...ALBUM_EXTRAS];
 
 export function youtubeThumb(id: string) {
   return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;

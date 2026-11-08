@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { GripVertical, Lock, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 import {
   ALBUM,
-  ALBUM_SINGLES,
+  ALBUM_TRACKS,
   formatClock,
   youtubeThumb,
   type AlbumTrack,
@@ -73,14 +73,16 @@ export function AlbumPlayer() {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const [duration, setDuration] = useState(ALBUM_SINGLES[0].durationSec);
+  const [duration, setDuration] = useState(ALBUM_TRACKS[0].durationSec ?? 0);
+  // Lengths the player reported, for songs listed without one.
+  const [learned, setLearned] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const first = orderRef.current[0];
     orderRef.current = order;
     // Nothing picked yet: the first in the new order is up next, so cue it.
     if (currentRef.current === null && order[0] !== first) {
-      setDuration(order[0].durationSec);
+      setDuration(order[0].durationSec ?? 0);
       try {
         playerRef.current?.cueVideoById(order[0].youtubeId);
       } catch {
@@ -99,7 +101,7 @@ export function AlbumPlayer() {
     currentRef.current = song.id;
     setCurrentId(song.id);
     setElapsed(0);
-    setDuration(song.durationSec);
+    setDuration(song.durationSec ?? 0);
     const player = playerRef.current;
     if (!player) return;
     player.loadVideoById(song.youtubeId);
@@ -146,7 +148,11 @@ export function AlbumPlayer() {
               if (event.data === state.PLAYING) {
                 setPlaying(true);
                 const live = playerRef.current?.getDuration();
-                if (live && live > 0) setDuration(live);
+                if (live && live > 0) {
+                  setDuration(live);
+                  const id = currentRef.current ?? orderRef.current[0].id;
+                  setLearned((known) => (known[id] ? known : { ...known, [id]: live }));
+                }
               } else if (event.data === state.PAUSED) {
                 setPlaying(false);
               } else if (event.data === state.ENDED) {
@@ -219,6 +225,7 @@ export function AlbumPlayer() {
           onSeek={seek}
         />
         <TrackList
+          learned={learned}
           order={order}
           current={track}
           playing={playing}
@@ -365,11 +372,13 @@ function OfficialVideo({
 }
 
 function TrackList({
+  learned,
   order,
   current,
   playing,
   onPick,
 }: {
+  learned: Record<string, number>;
   order: AlbumTrack[];
   current: AlbumTrack;
   playing: boolean;
@@ -456,11 +465,16 @@ function TrackList({
                     {song.title}
                   </span>
                   <span className="mt-0.5 block truncate text-sm text-white/80">
+                    {song.badge ? (
+                      <span className="mr-1.5 inline-block rounded bg-white/12 px-1.5 py-px align-[1px] text-[10px] font-bold tracking-[0.08em] text-white uppercase">
+                        {song.badge}
+                      </span>
+                    ) : null}
                     {song.artists}
                   </span>
                 </span>
                 <span className="shrink-0 text-sm tabular-nums text-white">
-                  {song.durationLabel}
+                  {song.durationLabel ?? (learned[song.id] ? formatClock(learned[song.id]) : "")}
                 </span>
               </button>
               <button
@@ -492,7 +506,7 @@ function TrackList({
             {ALBUM.trackCountAnnounced - ALBUM.singlesOut} tracks locked
           </span>
           {" until "}
-          {ALBUM.fullAlbumOn}. Only the six official singles are listed.{" "}
+          {ALBUM.fullAlbumOn}. Only the six official singles (and Justice’s official upload of “Flower In A Hurricane”) are listed.{" "}
           <a href={ALBUM.officialPage} className="link-draw text-vice-pink">
             Rockstar’s music page
           </a>
