@@ -366,7 +366,7 @@ test.describe('reordering photos in a new post', () => {
     await expect(compose.getByText('Drag photos to change their order.')).toBeVisible();
 
     // Drag the third photo onto the first.
-    const tiles = compose.locator('[data-image-key] .aspect-video');
+    const tiles = compose.locator('[data-reorder-key] .aspect-video');
     const from = (await tiles.nth(2).boundingBox())!;
     const to = (await tiles.nth(0).boundingBox())!;
     await page.mouse.move(from.x + from.width / 2 + 20, from.y + from.height / 2);
@@ -407,7 +407,7 @@ test.describe('reordering photos in a new post', () => {
       await open(page, '/social/compose/');
       const compose = page.locator('form').filter({ has: page.getByRole('textbox', { name: 'Write a post' }) }).first();
       const order = await attachThree(page, compose);
-      const tiles = compose.locator('[data-image-key] .aspect-video');
+      const tiles = compose.locator('[data-reorder-key] .aspect-video');
       const cdp = await page.context().newCDPSession(page);
       const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) =>
         cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: y!, id: 1 }] });

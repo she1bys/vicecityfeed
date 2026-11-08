@@ -1160,3 +1160,70 @@ test.describe('account menu on phones', () => {
     await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Sign in' })).toBeVisible();
   });
 });
+
+test.describe('reordering photos before sending', () => {
+  test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+
+  /** A solid PNG of the given width, so each photo can be told apart once sent. */
+  async function png(width: number) {
+    const { deflateSync, crc32 } = await import('node:zlib');
+    const height = 20;
+    const chunk = (type: string, data: Buffer) => {
+      const out = Buffer.alloc(12 + data.length);
+      out.writeUInt32BE(data.length, 0);
+      out.write(type, 4, 'latin1');
+      data.copy(out, 8);
+      out.writeUInt32BE(crc32(Buffer.concat([Buffer.from(type, 'latin1'), data])) >>> 0, 8 + data.length);
+      return out;
+    };
+    const header = Buffer.alloc(13);
+    header.writeUInt32BE(width, 0);
+    header.writeUInt32BE(height, 4);
+    header.set([8, 2, 0, 0, 0], 8);
+    const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 120)]);
+    const pixels = deflateSync(Buffer.concat(Array.from({ length: height }, () => row)));
+    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', pixels), chunk('IEND', Buffer.alloc(0))]);
+  }
+
+  test('press and hold to drag a photo in the tray, or use the grip and arrow keys; it sends in that order', async ({ page }) => {
+    await open(page);
+    await page.locator('input[type="file"]').setInputFiles(
+      await Promise.all([31, 32, 33].map(async (width) => ({ name: `${width}.png`, mimeType: 'image/png', buffer: await png(width) }))),
+    );
+    const tray = page.getByRole('list', { name: 'Photos to send' });
+    const photos = tray.locator('[data-reorder-key]');
+    await expect(photos).toHaveCount(3);
+    const order = () => photos.evaluateAll((els) => els.map((el) => el.querySelector('img')!.naturalWidth));
+    await expect.poll(order).toEqual([31, 32, 33]);
+
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: y!, id: 1 }] });
+
+    // Press and hold the third photo, then drag it onto the first.
+    const from = (await photos.nth(2).boundingBox())!;
+    const to = (await photos.nth(0).boundingBox())!;
+    const [fx, fy] = [from.x + from.width / 2, from.y + from.height / 2];
+    await touch('touchStart', fx, fy);
+    await page.waitForTimeout(350);
+    await expect(tray.locator('[data-lifted]')).toHaveCount(1);
+    for (let step = 1; step <= 10; step += 1) await touch('touchMove', fx + ((to.x + to.width / 2 - fx) * step) / 10, fy);
+    await expect.poll(order).toEqual([33, 31, 32]);
+    await touch('touchEnd');
+    await expect(tray.locator('[data-lifted]')).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'Photo moved to position 1 of 3.' })).toBeAttached();
+
+    // Keyboard: the grip moves it with the arrow keys and keeps focus on it.
+    await tray.getByRole('button', { name: /^Move photo 1 of 3/ }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(order).toEqual([31, 33, 32]);
+    await expect(tray.getByRole('button', { name: /^Move photo 2 of 3/ })).toBeFocused();
+
+    // Sending keeps the order.
+    await page.getByRole('button', { name: 'Send message' }).click();
+    await expect.poll(async () => {
+      const sent = (await state(page)).messages.find((m) => m.attachments.length === 3);
+      return sent?.attachments.map((a) => a.width);
+    }).toEqual([31, 33, 32]);
+  });
+});
