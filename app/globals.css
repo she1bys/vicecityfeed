@@ -1560,9 +1560,11 @@ html {
   .skeleton::after { animation: none; }
 }
 
-/* Social left navigation: sticks under the site header and fills the screen height. */
+/* Social left navigation: fills the screen height and never moves. It sticks
+   where it starts (under the full header), so the header shrinking on scroll
+   does not drag it up. */
 .social-nav {
-  top: var(--header-total-min);
+  top: var(--header-total-max);
   height: calc(100dvh - var(--header-total-max));
 }
 

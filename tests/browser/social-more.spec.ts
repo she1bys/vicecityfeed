@@ -107,7 +107,7 @@ test('Social spacing: nothing hides under the header and columns line up', async
   }
 });
 
-test('the Social menu stays in view under the slim header when scrolling', async ({ page }) => {
+test('the Social menu never moves while the page scrolls, and stays fully in view', async ({ page }) => {
   await page.setViewportSize({ width: 1468, height: 909 });
   await page.goto('/social/');
   await expect(page.locator('.social-nav')).toBeVisible(slow);
@@ -128,15 +128,24 @@ test('the Social menu stays in view under the slim header when scrolling', async
       }),
     )
     .toBeGreaterThan(3500);
-  await page.evaluate(() => window.scrollTo(0, 600));
-  await page.waitForTimeout(200);
-  const { navTop, headerBottom, navBottom } = await page.evaluate(() => ({
-    navTop: document.querySelector('.social-nav')!.getBoundingClientRect().top,
-    navBottom: document.querySelector('.social-nav')!.getBoundingClientRect().bottom,
-    headerBottom: document.querySelector('.header-bar')!.getBoundingClientRect().bottom,
-  }));
-  expect(Math.abs(navTop - headerBottom), JSON.stringify({ navTop, headerBottom, navBottom })).toBeLessThan(2);
-  expect(navBottom).toBeLessThanOrEqual(909);
+  const measure = () =>
+    page.evaluate(() => ({
+      navTop: document.querySelector('.social-nav')!.getBoundingClientRect().top,
+      navBottom: document.querySelector('.social-nav')!.getBoundingClientRect().bottom,
+      homeTop: document.querySelector('.social-nav a')!.getBoundingClientRect().top,
+      headerBottom: document.querySelector('.header-bar')!.getBoundingClientRect().bottom,
+    }));
+  const start = await measure();
+  // Scroll down a little (while the header shrinks), a lot, and back up.
+  for (const y of [20, 60, 140, 600, 2000, 300, 0]) {
+    await page.evaluate((to) => window.scrollTo(0, to), y);
+    await page.waitForTimeout(150);
+    const now = await measure();
+    const detail = JSON.stringify({ y, start, now });
+    expect(Math.abs(now.homeTop - start.homeTop), detail).toBeLessThan(0.5);
+    expect(now.navTop, detail).toBeGreaterThanOrEqual(now.headerBottom - 0.5);
+    expect(now.navBottom, detail).toBeLessThanOrEqual(909);
+  }
 });
 
 test('no footer on Social, Album, Notifications or Messages; footer on Articles', async ({ page }) => {
