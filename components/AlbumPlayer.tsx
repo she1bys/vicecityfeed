@@ -3,7 +3,7 @@
 import Image from "next/image";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Lock, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { GripVertical, Lock, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 import {
   ALBUM,
   ALBUM_SINGLES,
@@ -11,11 +11,14 @@ import {
   youtubeThumb,
   type AlbumTrack,
 } from "@/lib/album";
+import { isDefaultAlbumOrder, setAlbumOrder, useAlbumOrder } from "@/lib/album-order";
+import { useDragReorder } from "@/lib/use-drag-reorder";
 
 type YTPlayer = {
   playVideo: () => void;
   pauseVideo: () => void;
   loadVideoById: (id: string) => void;
+  cueVideoById: (id: string) => void;
   getCurrentTime: () => number;
   getDuration: () => number;
   getPlayerState: () => number;
@@ -59,27 +62,55 @@ function loadYoutubeApi() {
 export function AlbumPlayer() {
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
-  const indexRef = useRef(0);
-  const [index, setIndex] = useState(0);
+  // Play order: the listener's own (drag to reorder), or the official one.
+  const order = useAlbumOrder();
+  const orderRef = useRef(order);
+  // The current single, by id, so reordering never changes what is playing.
+  // null: nothing picked yet, so it is the first in the order.
+  const [currentId, setCurrentId] = useState<string | null>(null);
+  const currentRef = useRef<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [duration, setDuration] = useState(ALBUM_SINGLES[0].durationSec);
 
-  const track = ALBUM_SINGLES[index];
+  useEffect(() => {
+    const first = orderRef.current[0];
+    orderRef.current = order;
+    // Nothing picked yet: the first in the new order is up next, so cue it.
+    if (currentRef.current === null && order[0] !== first) {
+      setDuration(order[0].durationSec);
+      try {
+        playerRef.current?.cueVideoById(order[0].youtubeId);
+      } catch {
+        /* player not ready */
+      }
+    }
+  }, [order]);
+
+  const track = order.find((song) => song.id === currentId) ?? order[0];
+  const index = order.indexOf(track);
 
   const selectTrack = useCallback((next: number, autoplay = true) => {
-    const bounded = (next + ALBUM_SINGLES.length) % ALBUM_SINGLES.length;
-    indexRef.current = bounded;
-    setIndex(bounded);
+    const list = orderRef.current;
+    const bounded = (next + list.length) % list.length;
+    const song = list[bounded];
+    currentRef.current = song.id;
+    setCurrentId(song.id);
     setElapsed(0);
-    setDuration(ALBUM_SINGLES[bounded].durationSec);
+    setDuration(song.durationSec);
     const player = playerRef.current;
     if (!player) return;
-    player.loadVideoById(ALBUM_SINGLES[bounded].youtubeId);
+    player.loadVideoById(song.youtubeId);
     if (!autoplay) player.pauseVideo();
   }, []);
+  /** Position of the current single in the play order. */
+  const position = () => {
+    const list = orderRef.current;
+    const at = list.findIndex((song) => song.id === currentRef.current);
+    return at === -1 ? 0 : at;
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -89,7 +120,7 @@ export function AlbumPlayer() {
       .then(() => {
         if (cancelled || !hostRef.current || !window.YT) return;
         playerRef.current = new window.YT.Player(hostRef.current, {
-          videoId: ALBUM_SINGLES[0].youtubeId,
+          videoId: orderRef.current[0].youtubeId,
           width: "100%",
           height: "100%",
           playerVars: {
@@ -119,7 +150,7 @@ export function AlbumPlayer() {
               } else if (event.data === state.PAUSED) {
                 setPlaying(false);
               } else if (event.data === state.ENDED) {
-                selectTrack(indexRef.current + 1, true);
+                selectTrack(position() + 1, true);
               }
             },
             onError: () => {
@@ -188,6 +219,7 @@ export function AlbumPlayer() {
           onSeek={seek}
         />
         <TrackList
+          order={order}
           current={track}
           playing={playing}
           onPick={(i) => selectTrack(i, true)}
@@ -333,27 +365,64 @@ function OfficialVideo({
 }
 
 function TrackList({
+  order,
   current,
   playing,
   onPick,
 }: {
+  order: AlbumTrack[];
   current: AlbumTrack;
   playing: boolean;
   onPick: (index: number) => void;
 }) {
+  // Drag a single to change the play order (press and hold on touch screens).
+  const { listRef, liftedKey, settlingKey, announcement, startDrag, onGripKeyDown, liftStyle } = useDragReorder<AlbumTrack, HTMLOListElement>({
+    items: order,
+    keyOf: (song) => song.id,
+    onChange: setAlbumOrder,
+    axis: "y",
+    noun: "Single",
+  });
+  const custom = !isDefaultAlbumOrder(order);
   return (
     <section className="rounded-2xl bg-surface p-2 md:p-3">
-      <ol className="flex flex-col">
-        {ALBUM_SINGLES.map((song, i) => {
+      <div className="flex min-h-11 items-center justify-between gap-3 px-3 pt-1">
+        <p className="text-xs text-white/60">
+          {custom ? "Your play order" : "Drag singles to change the play order."}
+        </p>
+        {custom ? (
+          <button
+            type="button"
+            onClick={() => setAlbumOrder(null)}
+            className="tap-press inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+          >
+            <RotateCcw aria-hidden className="size-3.5" />
+            Reset order
+          </button>
+        ) : null}
+      </div>
+      <ol ref={listRef} className="flex flex-col" data-dragging={liftedKey ? "" : undefined}>
+        {order.map((song, i) => {
           const active = song.id === current.id;
+          const lifted = liftedKey === song.id;
           return (
-            <li key={song.id}>
+            <li
+              key={song.id}
+              data-reorder-key={song.id}
+              data-lifted={lifted ? "" : undefined}
+              style={liftStyle(song.id, i)}
+              onPointerDown={(event) => startDrag(event, song.id)}
+              onContextMenu={(event) => event.preventDefault()}
+              className={`album-reorder relative flex items-center gap-1 rounded-xl select-none ${
+                lifted ? "z-20 bg-raised shadow-[0_14px_34px_rgb(0_0_0/0.55)]" : settlingKey === song.id ? "z-10" : ""
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => onPick(i)}
                 data-album-track={song.id}
                 aria-current={active ? "true" : undefined}
-                className={`album-track tap-press flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-[background-color,transform,color] duration-200 ease-out ${
+                className={`album-track tap-press flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-3 text-left transition-[background-color,transform,color] duration-200 ease-out ${
                   active ? "bg-raised" : "hover:bg-raised/70"
                 }`}
               >
@@ -371,6 +440,7 @@ function TrackList({
                 <Image unoptimized
                   src={youtubeThumb(song.youtubeId)}
                   alt=""
+                  draggable={false}
                   width={40}
                   height={40}
                   className={`size-10 shrink-0 rounded-md object-cover transition-transform duration-300 ease-out ${
@@ -393,10 +463,28 @@ function TrackList({
                   {song.durationLabel}
                 </span>
               </button>
+              <button
+                type="button"
+                data-reorder-grip
+                aria-label={`Move ${song.title}, number ${i + 1} of ${order.length}. Drag, or use the arrow keys.`}
+                onKeyDown={(event) => onGripKeyDown(event, i)}
+                onPointerDown={(event) => {
+                  event.stopPropagation();
+                  startDrag(event, song.id, true);
+                }}
+                className={`grid size-11 shrink-0 touch-none place-items-center rounded-full text-white/55 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white ${
+                  lifted ? "cursor-grabbing" : "cursor-grab"
+                }`}
+              >
+                <GripVertical aria-hidden className="size-5" />
+              </button>
             </li>
           );
         })}
       </ol>
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
       <div className="mt-1 flex items-start gap-3 rounded-xl px-3 py-4 text-white">
         <Lock className="mt-0.5 size-4 shrink-0 text-white/70" aria-hidden />
         <p className="text-sm leading-relaxed">

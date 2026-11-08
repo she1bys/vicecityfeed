@@ -1639,3 +1639,8 @@ html:has(.chat-screen) .offline-banner-wrap {
     min-height: 0;
   }
 }
+/* Album: drag a single to change the play order (the others slide out of the way). */
+.album-reorder {
+  transition: transform var(--dur) var(--ease-out);
+  touch-action: pan-y;
+}
