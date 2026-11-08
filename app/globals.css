@@ -1586,3 +1586,20 @@ html:has(.chat-screen) .offline-banner-wrap {
     bottom: 1.5rem;
   }
 }
+
+/* Pull to refresh (phones): the spinner slides out from under the header. */
+.pull-refresh {
+  top: var(--header-total-max);
+}
+.pull-refresh-spinner {
+  transition: transform var(--dur) var(--ease-out), opacity var(--dur) ease;
+}
+.pull-refresh-spinner[data-dragging] {
+  transition: none;
+}
+@media (pointer: coarse) {
+  /* Our pull replaces the browser's pull-to-reload on these pages. */
+  html:has([data-pull-refresh]) {
+    overscroll-behavior-y: contain;
+  }
+}

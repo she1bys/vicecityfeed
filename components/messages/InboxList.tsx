@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { BellOff, CheckCheck, Search, SquarePen, X } from "lucide-react";
 import { Avatar } from "@/components/account/Avatar";
 import { NewMessageDialog } from "@/components/messages/NewMessageDialog";
+import { PullToRefresh } from "@/components/PullToRefresh";
 import { RelativeTime } from "@/components/social/RelativeTime";
 import { DM_RECEIVED_EVENT, DM_SENT_EVENT, type DmNotice } from "@/lib/dm-live";
 import { useIsOnline } from "@/lib/presence";
@@ -137,6 +138,7 @@ export function InboxList({ entries: serverEntries, variant }: { entries: InboxR
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col">
+      {variant === "page" ? <PullToRefresh /> : null}
       <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
         <div className="min-w-0">
           <Heading className="font-display text-2xl font-extrabold tracking-tight text-white md:text-[1.7rem]">Messages</Heading>

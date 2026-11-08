@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { SidebarSkeleton } from "@/components/social/FeedSkeleton";
 import Link from "next/link";
 import { Feather, MessageCircleHeart } from "lucide-react";
+import { PullToRefresh } from "@/components/PullToRefresh";
 import { PostCard } from "@/components/social/PostCard";
 import { PostComposer } from "@/components/social/PostComposer";
 import { SocialHeader } from "@/components/social/SocialHeader";
@@ -71,6 +72,7 @@ export default async function SocialPage({ searchParams }: SocialPageProps) {
   return (
     <div className="flex w-full min-w-0 justify-center gap-6 xl:gap-8">
       <main id="main" className="w-full max-w-2xl min-w-0 pb-10 md:border-x md:border-white/10">
+        <PullToRefresh />
         <SocialHeader feed={feed} signedIn={Boolean(user)} memberCount={memberCount} tag={tag} />
         {firstPage ? <TrendingChips tags={trending} active={tag} /> : null}
         {firstPage && !tag && feed === "all" ? <QuestionCard question={question} compact /> : null}
