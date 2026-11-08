@@ -677,7 +677,10 @@ export function ChatScreen({
       } else {
         setPending((list) => list.map((item) => (item.clientId === clientId ? { ...item, status: "failed" } : item)));
         if (!outgoing.images.length && !outgoing.voice) broadcast("retract", { clientId });
-        notify(result.error);
+        // Lost connection: it goes again by itself once the device is back online.
+        const offline = !navigator.onLine;
+        if (offline) offlineFailures.current.add(clientId);
+        notify(offline ? "You're offline. It will send when you're back online." : result.error);
       }
     },
     [conversationId, broadcast, notifyOther, refresh, notify],
@@ -724,6 +727,7 @@ export function ChatScreen({
     [viewer.id, deliver, broadcast, notifyOther],
   );
 
+  const offlineFailures = useRef(new Set<string>());
   const retry = useCallback(
     (message: ChatMessage) => {
       const item = pending.find((entry) => entry.message.id === message.id);
@@ -736,6 +740,33 @@ export function ChatScreen({
     },
     [pending, deliver, broadcast],
   );
+
+  // Back online: resend what failed while the connection was down.
+  const resendRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    resendRef.current = () => {
+      const ids = offlineFailures.current;
+      const queue = pending.filter((item) => item.status === "failed" && ids.has(item.clientId));
+      if (!queue.length) return;
+      for (const item of queue) ids.delete(item.clientId);
+      const queued = new Set(queue.map((item) => item.clientId));
+      setPending((list) => list.map((entry) => (queued.has(entry.clientId) ? { ...entry, status: "sending" } : entry)));
+      void (async () => {
+        // One at a time, so they are saved in the order they were written.
+        for (const item of queue) {
+          if (!item.outgoing.images.length && !item.outgoing.voice) {
+            broadcast("message", { message: { ...item.message, id: `live-${item.clientId}` } });
+          }
+          await deliver(item.clientId, item.outgoing);
+        }
+      })();
+    };
+  }, [pending, deliver, broadcast]);
+  useEffect(() => {
+    const onOnline = () => resendRef.current();
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, []);
 
   const onTyping = useCallback(() => {
     if (blockedRef.current) return;
