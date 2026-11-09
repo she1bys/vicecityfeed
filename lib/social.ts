@@ -443,3 +443,28 @@ export function questionOfTheDay(date = new Date()): string {
   const day = Math.floor(date.getTime() / 86_400_000);
   return QUESTIONS[day % QUESTIONS.length];
 }
+
+/**
+ * Public posts and the profiles of people who post, for the sitemap: one
+ * query for the newest top-level posts (anon client, so only visible posts).
+ */
+export async function getSitemapEntries(limit = 1000): Promise<{
+  posts: { id: string; createdAt: string }[];
+  profiles: { handle: string; lastPostAt: string }[];
+}> {
+  const { data, error } = await getAnonServerSupabase()
+    .from("post_feed")
+    .select("id, handle, created_at")
+    .is("reply_to", null)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error || !data) return { posts: [], profiles: [] };
+  const rows = data as { id: string; handle: string; created_at: string }[];
+  const latest = new Map<string, string>();
+  // Newest first, so the first post seen per handle is their latest.
+  for (const row of rows) if (!latest.has(row.handle)) latest.set(row.handle, row.created_at);
+  return {
+    posts: rows.map((row) => ({ id: row.id, createdAt: row.created_at })),
+    profiles: [...latest].map(([handle, lastPostAt]) => ({ handle, lastPostAt })),
+  };
+}
