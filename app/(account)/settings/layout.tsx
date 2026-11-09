@@ -20,7 +20,8 @@ export default async function SettingsLayout({ children }: { children: ReactNode
 
   return (
     <>
-      <div className="account-bar sticky top-0 z-40 border-b border-white/10 bg-black/90 backdrop-blur-md md:hidden">
+      {/* Phones: a slim bar instead of the site header (a landmark, like it). */}
+      <header className="account-bar sticky top-0 z-40 border-b border-white/10 bg-black/90 backdrop-blur-md md:hidden">
         <div className="grid h-16 grid-cols-[1fr_auto_1fr] items-center px-3">
           <Link
             href="/"
@@ -34,7 +35,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
           </div>
           <span aria-hidden />
         </div>
-      </div>
+      </header>
       {/* display: contents keeps the header sticky on larger screens. */}
       <div className="hidden md:contents">
         <Navbar articles={articles} logoSrc={logoSrc} />

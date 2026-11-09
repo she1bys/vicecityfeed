@@ -991,10 +991,13 @@ export function ChatScreen({
     const mine = message.senderId === viewer.id;
     if (message.id === firstUnreadId) {
       rows.push(
-        <li key="unread-divider" data-unread-divider className="my-3 flex items-center gap-3 px-1" role="separator" aria-label="New messages">
-          <span aria-hidden className="h-px flex-1 bg-vice-pink/60" />
-          <span className="text-[11px] font-bold tracking-[0.14em] text-vice-pink uppercase">New messages</span>
-          <span aria-hidden className="h-px flex-1 bg-vice-pink/60" />
+        // The list item stays a list item; the separator sits inside it.
+        <li key="unread-divider" data-unread-divider className="my-3 px-1">
+          <div role="separator" aria-label="New messages" className="flex items-center gap-3">
+            <span aria-hidden className="h-px flex-1 bg-vice-pink/60" />
+            <span aria-hidden className="text-[11px] font-bold tracking-[0.14em] text-vice-pink uppercase">New messages</span>
+            <span aria-hidden className="h-px flex-1 bg-vice-pink/60" />
+          </div>
         </li>,
       );
     }
