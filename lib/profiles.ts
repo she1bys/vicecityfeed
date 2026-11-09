@@ -44,11 +44,20 @@ function toProfile(row: ProfileRow): Profile {
   };
 }
 
-/** The signed-in user (verified with Supabase Auth), or null. */
-export const getCurrentUser = cache(async () => {
+export type SessionUser = { id: string; email: string | null; created_at?: string };
+
+/**
+ * The signed-in user, or null. getClaims() checks the session token's
+ * signature here on the server with the project's public signing key (cached),
+ * so pages don't wait on a round trip to Supabase Auth for every request.
+ * (An expired token is refreshed first; writes are still checked by RLS.)
+ */
+export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const supabase = await createServerSupabase();
-  const { data } = await supabase.auth.getUser();
-  return data.user ?? null;
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) return null;
+  return { id: claims.sub, email: typeof claims.email === "string" ? claims.email : null };
 });
 
 export const getCurrentProfile = cache(async (): Promise<Profile | null> => {

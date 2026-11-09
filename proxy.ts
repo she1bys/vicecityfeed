@@ -48,8 +48,10 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // Do not remove: getUser() validates and refreshes the auth token.
-  await supabase.auth.getUser();
+  // Do not remove: refreshes an expired session token and checks it.
+  // getClaims() verifies the token locally with the project's public signing
+  // key (no round trip to Supabase Auth on every page request).
+  await supabase.auth.getClaims();
 
   return response;
 }
