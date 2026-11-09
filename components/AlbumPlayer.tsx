@@ -8,7 +8,7 @@ import {
   ALBUM,
   ALBUM_TRACKS,
   formatClock,
-  youtubeThumb,
+  albumCover,
   type AlbumTrack,
 } from "@/lib/album";
 import { isDefaultAlbumOrder, setAlbumOrder, useAlbumOrder } from "@/lib/album-order";
@@ -263,10 +263,13 @@ function NowPlaying({
   return (
     <section className="rounded-2xl bg-surface p-4 md:p-5">
       <div className="relative mx-auto aspect-square w-full max-w-[22rem] overflow-hidden rounded-xl bg-raised sm:max-w-none">
-        <Image unoptimized
-          width={480} height={360}
+        <Image
+          width={640}
+          height={640}
+          sizes="(min-width: 1024px) 22rem, (min-width: 640px) 40vw, 22rem"
+          priority
           key={track.youtubeId}
-          src={youtubeThumb(track.youtubeId)}
+          src={albumCover(track.youtubeId)}
           alt=""
           className="album-art-swap absolute inset-0 size-full object-cover"
         />
@@ -446,8 +449,8 @@ function TrackList({
                     <span className={active ? "text-vice-pink" : undefined}>{i + 1}</span>
                   )}
                 </span>
-                <Image unoptimized
-                  src={youtubeThumb(song.youtubeId)}
+                <Image
+                  src={albumCover(song.youtubeId)}
                   alt=""
                   draggable={false}
                   width={40}

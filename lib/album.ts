@@ -108,8 +108,12 @@ export const ALBUM_EXTRAS: AlbumTrack[] = [
 /** Everything the Album page plays: the singles, then the extras. */
 export const ALBUM_TRACKS: AlbumTrack[] = [...ALBUM_SINGLES, ...ALBUM_EXTRAS];
 
-export function youtubeThumb(id: string) {
-  return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+/**
+ * The cover for a song, stored in our own files (public/album/<youtubeId>.webp,
+ * a square crop of the official video's thumbnail). Never hotlinked.
+ */
+export function albumCover(youtubeId: string) {
+  return `/album/${youtubeId}.webp`;
 }
 
 export function formatClock(seconds: number) {
