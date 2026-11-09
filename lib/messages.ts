@@ -97,18 +97,18 @@ export async function hydrateMessages(
   const missingReplies = [
     ...new Set(rows.map((row) => row.reply_to).filter((id): id is string => Boolean(id) && !byId.has(id as string))),
   ];
-  const [{ data: reactionRows }, { data: replyRows }] = await Promise.all([
+  // All at once: one round trip to the database, not three in a row.
+  const [{ data: reactionRows }, { data: replyRows }, signed] = await Promise.all([
     supabase.from("message_reactions").select("message_id, user_id, emoji").in("message_id", rows.map((row) => row.id)),
     missingReplies.length
       ? supabase.from("messages").select(MESSAGE_COLUMNS).in("id", missingReplies)
       : Promise.resolve({ data: [] as MessageRow[] }),
+    signPaths(
+      supabase,
+      rows.flatMap((row) => storedAttachments(row).map((item) => item.path)),
+    ),
   ]);
   for (const row of (replyRows ?? []) as MessageRow[]) byId.set(row.id, row);
-
-  const signed = await signPaths(
-    supabase,
-    rows.flatMap((row) => storedAttachments(row).map((item) => item.path)),
-  );
 
   const reactions = new Map<string, ChatMessage["reactions"]>();
   for (const row of (reactionRows ?? []) as { message_id: string; user_id: string; emoji: string }[]) {
@@ -165,6 +165,20 @@ export async function hydrateMessages(
   });
 }
 
+/** Photo alt text names who sent it ("Photo from @handle"). */
+function nameSenders(messages: ChatMessage[], handles: Map<string, string>): ChatMessage[] {
+  return messages.map((message) =>
+    message.attachments.some((item) => item.kind === "image")
+      ? {
+          ...message,
+          attachments: message.attachments.map((item) =>
+            item.kind === "image" ? { ...item, alt: `Photo from @${handles.get(message.senderId) ?? "member"}` } : item,
+          ),
+        }
+      : message,
+  );
+}
+
 /** Handles of a conversation's members, for photo alt text. */
 async function memberHandles(supabase: SupabaseClient, conversationId: string): Promise<Map<string, string>> {
   const { data: members } = await supabase.from("conversation_members").select("user_id").eq("conversation_id", conversationId);
@@ -181,24 +195,30 @@ export async function getEarlierMessages(
   viewerId: string,
 ): Promise<{ messages: ChatMessage[]; hasMore: boolean; signedAt: number }> {
   const supabase = await createServerSupabase();
-  const { data: mine } = await supabase
-    .from("conversation_members")
-    .select("cleared_at")
-    .eq("conversation_id", conversationId)
-    .eq("user_id", viewerId)
-    .maybeSingle();
-  let query = supabase
-    .from("messages")
-    .select(MESSAGE_COLUMNS)
-    .eq("conversation_id", conversationId)
-    .lt("created_at", before);
-  // "Delete chat" hides everything up to that moment, for you only.
-  if (mine?.cleared_at) query = query.gt("created_at", mine.cleared_at);
-  const { data } = await query.order("created_at", { ascending: false }).limit(MESSAGE_PAGE_SIZE + 1);
-  const rows = (data ?? []) as MessageRow[];
+  // Your "delete chat" point, the older messages and the members' handles, together.
+  const [{ data: mine }, { data }, handles] = await Promise.all([
+    supabase
+      .from("conversation_members")
+      .select("cleared_at")
+      .eq("conversation_id", conversationId)
+      .eq("user_id", viewerId)
+      .maybeSingle(),
+    supabase
+      .from("messages")
+      .select(MESSAGE_COLUMNS)
+      .eq("conversation_id", conversationId)
+      .lt("created_at", before)
+      .order("created_at", { ascending: false })
+      .limit(MESSAGE_PAGE_SIZE + 1),
+    memberHandles(supabase, conversationId),
+  ]);
+  // "Delete chat" hides everything up to that moment, for you only (newest first,
+  // so once one is hidden, so is everything older).
+  const cleared = (mine as { cleared_at?: string | null } | null)?.cleared_at ?? null;
+  const rows = ((data ?? []) as MessageRow[]).filter((row) => !cleared || row.created_at > cleared);
   const page = rows.slice(0, MESSAGE_PAGE_SIZE).reverse();
   return {
-    messages: await hydrateMessages(supabase, page, await memberHandles(supabase, conversationId)),
+    messages: await hydrateMessages(supabase, page, handles),
     hasMore: rows.length > MESSAGE_PAGE_SIZE,
     signedAt: Date.now(),
   };
@@ -251,29 +271,44 @@ export const getInbox = cache(async function getInbox(viewerId: string): Promise
 export async function getConversation(id: string, viewerId: string): Promise<Conversation | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const supabase = await createServerSupabase();
-  const { data: members } = await supabase
-    .from("conversation_members")
-    .select("user_id, last_read_at, muted, cleared_at")
-    .eq("conversation_id", id);
+  // Two round trips in all. First the members and the latest messages together
+  // (RLS returns no messages unless you are a member)...
+  const [{ data: members }, { data: latest }] = await Promise.all([
+    supabase.from("conversation_members").select("user_id, last_read_at, muted, cleared_at").eq("conversation_id", id),
+    supabase
+      .from("messages")
+      .select(MESSAGE_COLUMNS)
+      .eq("conversation_id", id)
+      .order("created_at", { ascending: false })
+      .limit(MESSAGE_PAGE_SIZE + 1),
+  ]);
   const other = (members ?? []).find((row) => row.user_id !== viewerId) as
     | { user_id: string; last_read_at: string | null }
     | undefined;
   const mine = (members ?? []).find((row) => row.user_id === viewerId) as
     | { last_read_at: string | null; muted: boolean | null; cleared_at: string | null }
     | undefined;
-  let messageQuery = supabase.from("messages").select(MESSAGE_COLUMNS).eq("conversation_id", id);
-  if (mine?.cleared_at) messageQuery = messageQuery.gt("created_at", mine.cleared_at);
   if (!members?.length || !other) return null;
+  // "Delete chat" hides everything up to that moment, for you only. Rows are
+  // newest first, so once one is hidden, so is everything older.
+  const cleared = mine?.cleared_at ?? null;
+  const rows = ((latest ?? []) as MessageRow[]).filter((row) => !cleared || row.created_at > cleared);
+  const page = rows.slice(0, MESSAGE_PAGE_SIZE).reverse();
 
-  const [{ data: profiles }, { data: rows }, { data: blocks }] = await Promise.all([
+  // ...then everything that needs them, together: both profiles, the block,
+  // and the messages' reactions, quoted replies and photo links.
+  const [{ data: profiles }, { data: blocks }, hydrated] = await Promise.all([
     supabase.from("profiles").select("id, handle, display_name, avatar_url").in("id", [other.user_id, viewerId]),
-    messageQuery.order("created_at", { ascending: false }).limit(MESSAGE_PAGE_SIZE + 1),
     supabase.rpc("block_status", { p_other: other.user_id }),
+    // Photo alt text names the sender; handles come with the profiles, so
+    // name them after both arrive (below).
+    hydrateMessages(supabase, page, new Map()),
   ]);
   const block = (Array.isArray(blocks) ? blocks[0] : blocks) as { i_blocked?: boolean; blocked_me?: boolean } | null;
   const profile = (profiles ?? []).find((row) => row.id === other.user_id);
   if (!profile) return null;
   const handles = new Map((profiles ?? []).map((row) => [row.id as string, row.handle as string]));
+  const messages = nameSenders(hydrated, handles);
 
   return {
     id,
@@ -283,10 +318,10 @@ export async function getConversation(id: string, viewerId: string): Promise<Con
       displayName: profile.display_name,
       avatarUrl: profile.avatar_url,
     },
-    messages: await hydrateMessages(supabase, ((rows ?? []) as MessageRow[]).slice(0, MESSAGE_PAGE_SIZE).reverse(), handles),
+    messages,
     otherLastReadAt: other.last_read_at,
     viewerLastReadAt: mine?.last_read_at ?? null,
-    hasMore: (rows ?? []).length > MESSAGE_PAGE_SIZE,
+    hasMore: rows.length > MESSAGE_PAGE_SIZE,
     muted: Boolean(mine?.muted),
     iBlocked: Boolean(block?.i_blocked),
     blockedMe: Boolean(block?.blocked_me),

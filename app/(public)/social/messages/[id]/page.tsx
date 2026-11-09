@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ChatScreen } from "@/components/messages/ChatScreen";
 import { getConversation } from "@/lib/messages";
-import { getCurrentProfile } from "@/lib/profiles";
+import { getCurrentProfile, getCurrentUser } from "@/lib/profiles";
 
 export const metadata: Metadata = { title: "Conversation", robots: { index: false, follow: false } };
 
 type ConversationPageProps = { params: Promise<{ id: string }> };
 
 export default async function ConversationPage({ params }: ConversationPageProps) {
-  const { id } = await params;
-  const profile = await getCurrentProfile();
+  const [{ id }, user] = await Promise.all([params, getCurrentUser()]);
+  if (!user) redirect(`/login/?next=${encodeURIComponent(`/social/messages/${id}/`)}`);
+  // Your profile and the conversation load together (the user id is known
+  // without a round trip, from the verified session token).
+  const [profile, conversation] = await Promise.all([getCurrentProfile(), getConversation(id, user.id)]);
   if (!profile) redirect(`/login/?next=${encodeURIComponent(`/social/messages/${id}/`)}`);
-  const conversation = await getConversation(id, profile.id);
   if (!conversation) notFound();
 
   return (
