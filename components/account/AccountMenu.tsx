@@ -7,6 +7,7 @@ import { useFormStatus } from "react-dom";
 import { signOut } from "@/app/actions/auth";
 import { Avatar } from "@/components/account/Avatar";
 import { releaseModal, usePresence } from "@/lib/use-presence";
+import { preloadOnIntent } from "@/lib/preload";
 
 const rowClass =
   "tap-press flex min-h-[3.25rem] w-full items-center gap-3 px-5 text-left text-[15px] font-semibold text-white transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:outline-none";
@@ -60,7 +61,7 @@ function Section({
 function SubLink({ href, children, onNavigate }: { href: string; children: ReactNode; onNavigate: () => void }) {
   return (
     <li>
-      <Link href={href} onClick={onNavigate} className={subRowClass}>
+      <Link {...preloadOnIntent} href={href} onClick={onNavigate} className={subRowClass}>
         {children}
       </Link>
     </li>
@@ -101,6 +102,7 @@ export function AccountMenuList({ handle, unreadMessages, unreadNotifications, o
       <ul className="divide-y divide-white/10">
         <li>
           <Link
+            {...preloadOnIntent}
             href={`/u/${handle}/`}
             onClick={close}
             aria-label={`${handle}, view your profile`}
@@ -116,13 +118,13 @@ export function AccountMenuList({ handle, unreadMessages, unreadNotifications, o
           <SubLink href="/settings/security/" onNavigate={close}>Security</SubLink>
         </Section>
         <li>
-          <Link href="/social/notifications/" onClick={close} className={rowClass}>
+          <Link {...preloadOnIntent} href="/social/notifications/" onClick={close} className={rowClass}>
             Notifications
             <Count value={unreadNotifications} label="unread" />
           </Link>
         </li>
         <li>
-          <Link href="/social/messages/" onClick={close} className={rowClass}>
+          <Link {...preloadOnIntent} href="/social/messages/" onClick={close} className={rowClass}>
             Messages
             <Count value={unreadMessages} label="unread" />
           </Link>
@@ -133,7 +135,7 @@ export function AccountMenuList({ handle, unreadMessages, unreadNotifications, o
           <SubLink href="/social/connect/" onNavigate={close}>Find people</SubLink>
         </Section>
         <li>
-          <Link href="/social/bookmarks/" onClick={close} className={rowClass}>
+          <Link {...preloadOnIntent} href="/social/bookmarks/" onClick={close} className={rowClass}>
             Bookmarks
           </Link>
         </li>

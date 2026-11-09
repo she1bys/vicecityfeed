@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { isNavActive, NAV_ITEMS } from "@/lib/site";
 import { useActivePath } from "@/lib/pending-nav";
+import { preloadOnIntent } from "@/lib/preload";
 
 /**
  * Main sections as rectangular tabs. The selected tab is marked by a line
@@ -48,6 +49,7 @@ export function NavPills() {
         const active = isNavActive(pathname, item.href);
         return (
           <Link
+            {...preloadOnIntent}
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}

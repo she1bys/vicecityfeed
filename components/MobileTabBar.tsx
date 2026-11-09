@@ -10,6 +10,7 @@ import { AccountSheet } from "@/components/account/AccountMenu";
 import { usePresence } from "@/lib/use-presence";
 import { useUnreadMessages, useUnreadNotifications } from "@/lib/use-unread";
 import { useActivePath } from "@/lib/pending-nav";
+import { preloadOnIntent } from "@/lib/preload";
 
 const itemClass =
   "tap-press relative flex h-full min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white";
@@ -57,13 +58,13 @@ export function MobileTabBar() {
       >
         <ul className="mx-auto grid max-w-lg grid-cols-5 gap-0.5 px-1.5 pt-1">
           <li>
-            <Link href="/" aria-current={articlesActive ? "page" : undefined} className={`${itemClass} ${tone(articlesActive)}`}>
+            <Link {...preloadOnIntent} href="/" aria-current={articlesActive ? "page" : undefined} className={`${itemClass} ${tone(articlesActive)}`}>
               <Newspaper aria-hidden className="size-6" strokeWidth={articlesActive ? 2.4 : 1.8} />
               Articles
             </Link>
           </li>
           <li>
-            <Link href="/social/" aria-current={socialActive ? "page" : undefined} className={`${itemClass} ${tone(socialActive)}`}>
+            <Link {...preloadOnIntent} href="/social/" aria-current={socialActive ? "page" : undefined} className={`${itemClass} ${tone(socialActive)}`}>
               <UsersRound aria-hidden className="size-6" strokeWidth={socialActive ? 2.4 : 1.8} />
               Social
             </Link>
@@ -82,6 +83,7 @@ export function MobileTabBar() {
           </li>
           <li>
             <Link
+              {...preloadOnIntent}
               href={userId ? "/social/messages/" : "/login/?next=/social/messages/"}
               aria-current={messagesActive ? "page" : undefined}
               aria-label={unread > 0 ? `Messages, ${unread} unread` : undefined}

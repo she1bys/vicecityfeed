@@ -12,6 +12,7 @@ import { DM_RECEIVED_EVENT, DM_SENT_EVENT, type DmNotice } from "@/lib/dm-live";
 import { useIsOnline } from "@/lib/presence";
 import { usePresence } from "@/lib/use-presence";
 import { useActivePath } from "@/lib/pending-nav";
+import { preloadOnIntent } from "@/lib/preload";
 
 export type InboxRow = {
   conversationId: string;
@@ -205,6 +206,7 @@ export function InboxList({ entries: serverEntries, variant }: { entries: InboxR
               return (
                 <li key={entry.conversationId}>
                   <Link
+                    {...preloadOnIntent}
                     href={href}
                     aria-current={active ? "page" : undefined}
                     className={`tap-press mx-2 flex items-center gap-3 rounded-2xl px-2.5 py-2.5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white ${

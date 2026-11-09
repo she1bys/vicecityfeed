@@ -30,6 +30,9 @@ import { useIsOnline } from "@/lib/presence";
 import { installSoundUnlock, playMessageSound } from "@/lib/sounds";
 import { refreshUnreadMessages } from "@/lib/use-unread";
 import { usePresence, usePresentValue } from "@/lib/use-presence";
+
+/** A preloaded chat older than this is refreshed as it opens. */
+const PRELOAD_FRESH_MS = 3000;
 import { loadSupabase } from "@/lib/supabase";
 
 type Person = { id: string; handle: string; displayName: string; avatarUrl: string | null };
@@ -197,6 +200,14 @@ export function ChatScreen({
   const secureRef = useRef(false);
 
   const refresh = useCallback(() => startRefresh(() => router.refresh()), [router]);
+
+  // Opened from a preload (the chat was fetched when you touched it in the
+  // inbox): show it at once, then catch up if that copy is a few seconds old.
+  useEffect(() => {
+    if (Date.now() - signedAt > PRELOAD_FRESH_MS) refresh();
+    // Only when a conversation opens, not on every later server update.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId]);
 
   const notify = useCallback((text: string) => {
     setToast(text);

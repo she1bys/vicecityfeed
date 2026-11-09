@@ -22,7 +22,9 @@ const nextConfig: NextConfig = {
     // Keep pages you have visited in the browser for 30s, so switching back
     // to a tab is instant instead of waiting on the server again.
     staleTimes: { dynamic: 30 },
-    // Start loading a page's data as soon as you hover or touch its link.
+    // Lets a link load a page's data as soon as you hover or touch it. Only
+    // links with the `unstable_dynamicOnHover` prop do this (navigation tabs,
+    // the account menu and the inbox's chats).
     dynamicOnHover: true,
     serverActions: {
       // Posts carry up to 4 images (resized in the browser, max 5 MB each).

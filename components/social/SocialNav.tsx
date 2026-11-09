@@ -23,6 +23,7 @@ import { Avatar } from "@/components/account/Avatar";
 import { useAccount } from "@/lib/use-account";
 import { useOpenReports, useUnreadMessages, useUnreadNotifications } from "@/lib/use-unread";
 import { useActivePath } from "@/lib/pending-nav";
+import { preloadOnIntent } from "@/lib/preload";
 
 type Item = { href: string; label: string; Icon: LucideIcon; match: (path: string) => boolean; badge?: number; auth?: boolean };
 
@@ -87,6 +88,7 @@ export function SocialNav() {
           return (
             <li key={label}>
               <Link
+                {...preloadOnIntent}
                 href={target}
                 aria-current={active ? "page" : undefined}
                 aria-label={badge ? `${label}, ${badge} unread` : label}
