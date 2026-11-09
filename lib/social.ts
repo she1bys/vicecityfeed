@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerSupabase, getAnonServerSupabase } from "./supabase-server";
 
@@ -206,8 +207,33 @@ export const HASHTAG_PATTERN = /^[a-z0-9_]{2,30}$/;
 
 export type TrendingTag = { tag: string; posts: number };
 
+/**
+ * Sidebar data that is the same for everyone (trending tags, top creators,
+ * member count, newest members) is kept on the server for a minute, so most
+ * Social page loads skip those queries. A failed query is not kept.
+ */
+export const SIDEBAR_CACHE_TAG = "social-sidebar";
+const SIDEBAR_CACHE_SECONDS = 60;
+
+function sharedForAMinute<T>(name: string, load: () => Promise<T>): () => Promise<T> {
+  return unstable_cache(load, [name], { revalidate: SIDEBAR_CACHE_SECONDS, tags: [SIDEBAR_CACHE_TAG] });
+}
+
+/** Throws on a query error, so the cache does not keep a failure. */
+function orThrow<T>({ data, error }: { data: T | null; error: unknown }): T | null {
+  if (error) throw error;
+  return data;
+}
+
+const cachedTrendingRows = sharedForAMinute("trending-tags", async () =>
+  orThrow(await getAnonServerSupabase().rpc("trending_hashtags", { p_days: 7, p_limit: 8 })),
+);
+
 export const getTrendingTags = cache(async function getTrendingTags(): Promise<TrendingTag[]> {
-  const { data, error } = await getAnonServerSupabase().rpc("trending_hashtags", { p_days: 7, p_limit: 8 });
+  const { data, error } = await cachedTrendingRows().then(
+    (rows) => ({ data: rows, error: null }),
+    (failure: unknown) => ({ data: null, error: failure }),
+  );
   if (error) {
     return process.env.VCF_UI_PREVIEW === "1"
       ? [
@@ -234,28 +260,42 @@ export type SuggestedMember = {
 };
 
 /** Newest members the viewer does not follow yet (staff first). */
+/** The newest members (shared): suggestions are picked from these per viewer. */
+const NEWEST_MEMBER_POOL = 60;
+const cachedNewestMembers = sharedForAMinute("newest-members", async () =>
+  orThrow(
+    await getAnonServerSupabase()
+      .from("profiles")
+      .select("id, handle, display_name, avatar_url, bio, role")
+      .order("created_at", { ascending: false })
+      .limit(NEWEST_MEMBER_POOL),
+  ),
+);
+
 export const getWhoToFollow = cache(async function getWhoToFollow(viewerId: string | null, limit = 4): Promise<SuggestedMember[]> {
-  const supabase = await createServerSupabase();
-  let exclude: string[] = [];
-  if (viewerId) {
-    const [{ data: follows }, { data: blocked }] = await Promise.all([
-      supabase.from("profile_follows").select("following_id").eq("follower_id", viewerId),
-      // Only your own blocks are readable; people who blocked you can't be followed anyway.
-      supabase.from("blocks").select("blocked_id").eq("blocker_id", viewerId),
-    ]);
-    exclude = [
-      viewerId,
-      ...(follows ?? []).map((row) => row.following_id as string),
-      ...(blocked ?? []).map((row) => row.blocked_id as string),
-    ];
-  }
-  let query = supabase
-    .from("profiles")
-    .select("id, handle, display_name, avatar_url, bio, role")
-    .order("created_at", { ascending: false })
-    .limit(limit + 8);
-  if (exclude.length) query = query.not("id", "in", `(${exclude.join(",")})`);
-  const { data, error } = await query;
+  const supabase = viewerId ? await createServerSupabase() : null;
+  // The shared newest-members list and, for a signed-in viewer, who they
+  // already follow or blocked (to leave out), together.
+  const [pool, follows, blocked] = await Promise.all([
+    cachedNewestMembers().then(
+      (rows) => ({ data: rows, error: null }),
+      (failure: unknown) => ({ data: null, error: failure }),
+    ),
+    supabase && viewerId
+      ? supabase.from("profile_follows").select("following_id").eq("follower_id", viewerId)
+      : Promise.resolve({ data: [] as { following_id: string }[] }),
+    // Only your own blocks are readable; people who blocked you can't be followed anyway.
+    supabase && viewerId
+      ? supabase.from("blocks").select("blocked_id").eq("blocker_id", viewerId)
+      : Promise.resolve({ data: [] as { blocked_id: string }[] }),
+  ]);
+  const exclude = new Set([
+    ...(viewerId ? [viewerId] : []),
+    ...(follows.data ?? []).map((row) => row.following_id as string),
+    ...(blocked.data ?? []).map((row) => row.blocked_id as string),
+  ]);
+  const error = pool.error;
+  const data = (pool.data ?? []).filter((row) => !exclude.has(row.id as string)).slice(0, limit + 8);
   if (error) {
     return process.env.VCF_UI_PREVIEW === "1"
       ? [
@@ -278,11 +318,14 @@ export const getWhoToFollow = cache(async function getWhoToFollow(viewerId: stri
     .slice(0, limit);
 });
 
-export const getMemberCount = cache(async function getMemberCount(): Promise<number> {
-  const { count } = await getAnonServerSupabase()
-    .from("profiles")
-    .select("id", { count: "exact", head: true });
+const cachedMemberCount = sharedForAMinute("member-count", async () => {
+  const { count, error } = await getAnonServerSupabase().from("profiles").select("id", { count: "exact", head: true });
+  if (error) throw error;
   return count ?? 0;
+});
+
+export const getMemberCount = cache(async function getMemberCount(): Promise<number> {
+  return cachedMemberCount().catch(() => 0);
 });
 
 /** Escape LIKE wildcards in user search text. */
@@ -352,8 +395,15 @@ export async function searchPeople(query: string): Promise<SuggestedMember[]> {
 
 export type TopCreator = SuggestedMember & { posts: number; likes: number };
 
+const cachedTopCreatorRows = sharedForAMinute("top-creators", async () =>
+  orThrow(await getAnonServerSupabase().rpc("top_creators", { p_days: 7, p_limit: 5 })),
+);
+
 export const getTopCreators = cache(async function getTopCreators(): Promise<TopCreator[]> {
-  const { data, error } = await getAnonServerSupabase().rpc("top_creators", { p_days: 7, p_limit: 5 });
+  const { data, error } = await cachedTopCreatorRows().then(
+    (rows) => ({ data: rows, error: null }),
+    (failure: unknown) => ({ data: null, error: failure }),
+  );
   if (error) {
     return process.env.VCF_UI_PREVIEW === "1"
       ? [
