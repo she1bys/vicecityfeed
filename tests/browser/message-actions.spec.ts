@@ -1387,3 +1387,57 @@ test.describe('site quality', () => {
     expect(meta('og:description')).toBe('Sunset over Ocean Drive');
   });
 });
+
+test.describe('counts, sitemap and security headers', () => {
+  test.use({ viewport: { width: 1280, height: 860 } });
+
+  test('likes and replies from someone you blocked are not counted on your posts', async ({ page }) => {
+    const SHELBYS_POST = 'dddddddd-0000-4000-8000-000000000002';
+    const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const exp = Math.floor(Date.now() / 1000) + 86_400;
+    const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USERS.lucia.id, exp, role: 'authenticated', aud: 'authenticated' })}.sig`;
+    const headers = { Authorization: `Bearer ${token}`, apikey: 'anon', 'Content-Type': 'application/json' };
+    await page.request.post(`${MOCK}/rest/v1/post_reactions`, { headers, data: { post_id: SHELBYS_POST, user_id: USERS.lucia.id, reaction: 'like' } });
+    await page.request.post(`${MOCK}/rest/v1/community_posts`, { headers, data: { author_id: USERS.lucia.id, body: 'Nice one', reply_to: SHELBYS_POST } });
+
+    await page.goto(`/social/post/${SHELBYS_POST}/`);
+    const post = page.getByRole('article').filter({ hasText: 'Hi' }).first();
+    await expect(post.getByRole('button', { name: /^Like, 1 like$/ })).toBeVisible();
+    await expect(post.getByRole('link', { name: 'Reply, 1 reply' }).or(post.getByRole('button', { name: 'Reply, 1 reply' }))).toBeVisible();
+
+    // Block Lucia: her like and reply no longer count for you.
+    await page.goto('/u/lucia/');
+    await page.getByRole('button', { name: 'Block @lucia' }).click();
+    await page.getByRole('dialog', { name: 'Block @lucia?' }).getByRole('button', { name: 'Block', exact: true }).click();
+    await expect(page.getByText('You blocked @lucia')).toBeVisible();
+    await page.goto(`/social/post/${SHELBYS_POST}/`);
+    await expect(post.getByRole('button', { name: /^Like, 0 likes$/ })).toBeVisible();
+    await expect(post.getByRole('link', { name: 'Reply, 0 replies' }).or(post.getByRole('button', { name: 'Reply, 0 replies' }))).toBeVisible();
+    await expect(page.getByText('Nice one')).toHaveCount(0);
+  });
+
+  test('every page sends the security headers', async ({ page }) => {
+    for (const path of ['/', '/social/', CHAT, '/settings/profile/']) {
+      const response = await page.request.get(path);
+      const headers = response.headers();
+      expect(headers['x-frame-options'], path).toBe('DENY');
+      expect(headers['content-security-policy'], path).toBe("frame-ancestors 'none'");
+      expect(headers['x-content-type-options'], path).toBe('nosniff');
+      expect(headers['referrer-policy'], path).toBe('strict-origin-when-cross-origin');
+      // The microphone stays available for voice messages.
+      expect(headers['permissions-policy'], path).toContain('microphone=(self)');
+      expect(headers['permissions-policy'], path).toContain('camera=()');
+    }
+  });
+
+  test('the sitemap lists pages without redirects, plus profiles and posts', async ({ page }) => {
+    const xml = await (await page.request.get('/sitemap.xml')).text();
+    const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
+    expect(urls).toContain('/');
+    expect(urls).toContain('/social/');
+    // Every URL ends with a slash, as the site serves it (no redirects).
+    expect(urls.filter((path) => !path.endsWith('/'))).toEqual([]);
+    expect(urls).toContain('/u/lucia/');
+    expect(urls).toContain('/social/post/dddddddd-0000-4000-8000-000000000001/');
+  });
+});
