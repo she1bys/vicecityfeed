@@ -169,13 +169,14 @@ export async function getTimeline(options: {
   return page(data as PostRow[] | null);
 }
 
-export async function getPost(id: string): Promise<SocialPost | null> {
+/** One post (cached per request: the page and its share details share it). */
+export const getPost = cache(async function getPost(id: string): Promise<SocialPost | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.from("post_feed").select("*").eq("id", id).maybeSingle();
   if (error) return previewPosts()?.find((post) => post.id === id) ?? null;
   return data ? toPost(data as PostRow) : null;
-}
+});
 
 export async function getReplies(postId: string): Promise<SocialPost[]> {
   const supabase = await createServerSupabase();

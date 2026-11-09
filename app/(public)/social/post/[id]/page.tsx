@@ -14,12 +14,19 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
   const post = await getPost(id);
   if (!post) notFound();
   const title = `${post.displayName} on Vice City Feed`;
+  const description = post.body.slice(0, 200) || `A post by @${post.handle}.`;
+  // Shared links show the post's first photo, large, when it has one
+  // (from our own storage); otherwise the site's share image.
+  const photo = post.images[0];
+  const images = photo
+    ? [{ url: photo.url, alt: photo.alt || `Photo posted by @${post.handle}`, ...(photo.width && photo.height ? { width: photo.width, height: photo.height } : {}) }]
+    : undefined;
   return {
     title,
     description: post.body.slice(0, 160),
     alternates: { canonical: `/social/post/${post.id}/` },
-    openGraph: { type: "article", title, description: post.body.slice(0, 200) },
-    twitter: { card: "summary", title, description: post.body.slice(0, 200) },
+    openGraph: { type: "article", title, description, url: `/social/post/${post.id}/`, ...(images ? { images } : {}) },
+    twitter: { card: photo ? "summary_large_image" : "summary", title, description, ...(images ? { images } : {}) },
   };
 }
 
