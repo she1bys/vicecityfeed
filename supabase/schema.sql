@@ -2058,3 +2058,57 @@ revoke all on function public.notify(uuid, uuid, uuid, text) from public, anon, 
 -- Off: you don't share when you're active, and you don't see others' either.
 alter table public.profiles add column if not exists show_activity boolean not null default true;
 grant update (show_activity) on public.profiles to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Likes and replies from people a block stands between you and are not counted
+-- ---------------------------------------------------------------------------
+
+-- Same columns as above. You don't see their replies, so they don't count
+-- toward the numbers you see either. Signed-out readers see every count.
+create or replace view public.post_feed with (security_invoker = true) as
+select
+  p.id,
+  p.body,
+  p.created_at,
+  p.reply_to,
+  p.author_id,
+  pr.handle,
+  pr.display_name,
+  pr.avatar_url,
+  pr.role,
+  (
+    select count(*) from public.post_reactions r
+    where r.post_id = p.id and r.reaction = 'like'
+      and (auth.uid() is null or not public.is_blocked_between(auth.uid(), r.user_id))
+  ) as like_count,
+  (
+    select count(*) from public.community_posts c
+    where c.reply_to = p.id and c.hidden = false
+      and (auth.uid() is null or not public.is_blocked_between(auth.uid(), c.author_id))
+  ) as reply_count,
+  exists (
+    select 1 from public.post_reactions r
+    where r.post_id = p.id and r.reaction = 'like' and r.user_id = auth.uid()
+  ) as liked,
+  exists (
+    select 1 from public.post_reactions r
+    where r.post_id = p.id and r.reaction = 'bookmark' and r.user_id = auth.uid()
+  ) as bookmarked,
+  coalesce((
+    select json_agg(json_build_object('url', i.url, 'alt', i.alt, 'width', i.width, 'height', i.height) order by i.position)
+    from public.post_images i where i.post_id = p.id
+  ), '[]'::json) as images,
+  (
+    select json_build_object(
+      'options', pl.options,
+      'endsAt', pl.ends_at,
+      'counts', public.poll_counts(p.id),
+      'myVote', (select v.option_index from public.poll_votes v where v.post_id = p.id and v.user_id = auth.uid())
+    )
+    from public.polls pl where pl.post_id = p.id
+  ) as poll
+from public.community_posts p
+join public.profiles pr on pr.id = p.author_id
+where p.hidden = false
+  and (auth.uid() is null or not public.is_blocked_between(auth.uid(), p.author_id));
+grant select on public.post_feed to anon, authenticated;

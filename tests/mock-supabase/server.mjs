@@ -78,8 +78,9 @@ function feedRows(viewer) {
       return {
         id: p.id, body: p.body, created_at: p.created_at, reply_to: p.reply_to, author_id: p.author_id,
         handle: author.handle, display_name: author.display_name, avatar_url: author.avatar_url, role: author.role,
-        like_count: db.post_reactions.filter((r) => r.post_id === p.id && r.reaction === "like").length,
-        reply_count: db.community_posts.filter((c) => c.reply_to === p.id && !c.hidden).length,
+        // Like the view: nothing from people a block stands between you and.
+        like_count: db.post_reactions.filter((r) => r.post_id === p.id && r.reaction === "like" && !(viewer && blockedBetween(viewer.id, r.user_id))).length,
+        reply_count: db.community_posts.filter((c) => c.reply_to === p.id && !c.hidden && !(viewer && blockedBetween(viewer.id, c.author_id))).length,
         liked: Boolean(viewer && db.post_reactions.some((r) => r.post_id === p.id && r.reaction === "like" && r.user_id === viewer.id)),
         bookmarked: Boolean(viewer && db.post_reactions.some((r) => r.post_id === p.id && r.reaction === "bookmark" && r.user_id === viewer.id)),
         images: db.post_images.filter((i) => i.post_id === p.id).sort((a, b) => a.position - b.position).map(({ url, alt, width, height }) => ({ url, alt, width, height })),
