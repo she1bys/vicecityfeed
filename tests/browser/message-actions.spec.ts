@@ -1290,3 +1290,100 @@ test.describe('preloading', () => {
     await expect(page.locator('.message-body', { hasText: 'Sent after the preload' })).toBeVisible({ timeout: 5000 });
   });
 });
+
+test.describe('site quality', () => {
+  const axePath = 'node_modules/axe-core/axe.min.js';
+  async function violations(page: Page) {
+    await page.addScriptTag({ path: axePath });
+    return page.evaluate(async () => {
+      const axe = (window as unknown as { axe: { run: (context: Document) => Promise<{ violations: { id: string; impact: string; nodes: { target: string[] }[] }[] }> } }).axe;
+      const result = await axe.run(document);
+      return result.violations.map((v) => `${v.impact} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+    });
+  }
+  // The pages people use most when signed in. The chat has unread messages
+  // (so the "New messages" line shows) and the post has a #hashtag link.
+  const PAGES = [
+    '/social/',
+    '/social/messages/',
+    CHAT,
+    '/social/post/dddddddd-0000-4000-8000-000000000001/',
+    '/social/notifications/',
+    '/settings/profile/',
+    '/settings/social/',
+    '/u/lucia/',
+  ];
+
+  for (const device of ['desktop', 'phone'] as const) {
+    test(`no accessibility violations on the main signed-in pages (${device})`, async ({ browser }) => {
+      const context = await browser.newContext(
+        device === 'phone' ? { viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true } : { viewport: { width: 1366, height: 900 } },
+      );
+      await signIn(context, 'shelbys');
+      const page = await context.newPage();
+      for (const path of PAGES) {
+        await page.goto(path);
+        await expect(page.locator('html[data-ready="true"]')).toBeAttached({ timeout: 20_000 });
+        await page.waitForTimeout(400);
+        expect(await violations(page), path).toEqual([]);
+      }
+      await context.close();
+    });
+  }
+
+  test('desktop: Saved and Album do not shift as they finish loading', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+    await context.addInitScript(() => {
+      (window as unknown as { __cls: number }).__cls = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) {
+          if (!entry.hadRecentInput) (window as unknown as { __cls: number }).__cls += entry.value;
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await context.route(/youtube\.com|ytimg\.com/, (route) => route.abort());
+    const page = await context.newPage();
+    for (const path of ['/saved/', '/album/']) {
+      await page.goto(path);
+      await expect(page.locator('html[data-ready="true"]')).toBeAttached({ timeout: 20_000 });
+      await page.waitForTimeout(1200);
+      expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls), path).toBeLessThan(0.02);
+    }
+    await context.close();
+  });
+
+  test('album covers come from our own files, never from YouTube', async ({ page }) => {
+    const hotlinked: string[] = [];
+    page.on('request', (request) => {
+      if (request.resourceType() === 'image' && /ytimg\.com|youtube\.com/.test(request.url())) hotlinked.push(request.url());
+    });
+    await page.route(/youtube\.com|googlevideo\.com/, (route) => route.abort());
+    await page.goto('/album/');
+    await expect(page.locator('[data-album-track]').first()).toBeVisible();
+    await page.waitForTimeout(800);
+    const sources = await page.locator('[data-album-track] img').evaluateAll((imgs) => imgs.map((img) => (img as HTMLImageElement).currentSrc));
+    expect(sources.length).toBeGreaterThanOrEqual(7);
+    for (const src of sources) expect(src).toContain('%2Falbum%2F');
+    expect(hotlinked).toEqual([]);
+  });
+
+  test('a shared post with a photo shows that photo as its large preview', async ({ page }) => {
+    const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const exp = Math.floor(Date.now() / 1000) + 86_400;
+    const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USERS.shelbys.id, exp, role: 'authenticated', aud: 'authenticated' })}.sig`;
+    const headers = { Authorization: `Bearer ${token}`, apikey: 'anon', 'Content-Type': 'application/json', Accept: 'application/vnd.pgrst.object+json' };
+    const created = await page.request.post(`${MOCK}/rest/v1/community_posts`, { headers, data: { author_id: USERS.shelbys.id, body: 'Sunset over Ocean Drive' } });
+    const post = (await created.json()) as { id: string };
+    const url = `${MOCK}/storage/v1/object/public/post-images/${USERS.shelbys.id}/sunset.webp`;
+    await page.request.post(`${MOCK}/rest/v1/post_images`, {
+      headers,
+      data: { post_id: post.id, url, alt: 'Orange sunset over Ocean Drive', width: 1200, height: 800, position: 0 },
+    });
+    const html = await (await page.request.get(`/social/post/${post.id}/`)).text();
+    const meta = (name: string) => html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)"`))?.[1];
+    expect(meta('og:image')).toBe(url);
+    expect(meta('og:image:alt')).toBe('Orange sunset over Ocean Drive');
+    expect(meta('twitter:card')).toBe('summary_large_image');
+    expect(meta('og:description')).toBe('Sunset over Ocean Drive');
+  });
+});
