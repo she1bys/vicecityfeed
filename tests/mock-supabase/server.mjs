@@ -7,6 +7,8 @@ import { createServer } from "node:http";
 const PORT = Number(process.env.MOCK_SUPABASE_PORT || 54321);
 // Optional delay per request (ms), to measure how many round trips a page waits on.
 const LATENCY_MS = Number(process.env.MOCK_LATENCY_MS || 0);
+// Paths requested since the last /__requests read (to check what pages ask for).
+let requested = [];
 
 export const USERS = {
   shelbys: { id: "aaaaaaaa-0000-4000-8000-000000000001", handle: "shelbys", display_name: "shelbys", email: "shelbys@example.com" },
@@ -264,11 +266,13 @@ const RPC = {
 };
 
 createServer(async (req, res) => {
+  if (!req.url.startsWith("/__")) requested.push(req.url.split("?")[0]);
   if (process.env.MOCK_LOG) console.log(`${Date.now()} ${req.method} ${decodeURIComponent(req.url).slice(0, 110)}`);
   if (LATENCY_MS && !req.url.startsWith("/__")) await new Promise((resolve) => setTimeout(resolve, LATENCY_MS));
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (req.method === "OPTIONS") return send(res, 204);
   if (url.pathname === "/__reset") { reset(); return send(res, 200, { ok: true }); }
+  if (url.pathname === "/__requests") { const out = requested; requested = []; return send(res, 200, out); }
   if (url.pathname === "/__state") return send(res, 200, db);
   // Test helper: add `count` older messages to the seeded conversation.
   if (url.pathname === "/__seed_messages") {

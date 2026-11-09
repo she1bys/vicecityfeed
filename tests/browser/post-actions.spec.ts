@@ -437,3 +437,18 @@ test.describe('reordering photos in a new post', () => {
     });
   });
 });
+
+test('the Social sidebar (trending, top creators, member count) is shared for a minute, not fetched on every visit', async ({ page }) => {
+  await open(page, '/social/');
+  await page.request.get(`${MOCK}/__requests`);
+  await open(page, '/social/');
+  await page.reload();
+  await expect(page.locator('html[data-ready="true"]')).toBeAttached();
+  const paths: string[] = await (await page.request.get(`${MOCK}/__requests`)).json();
+  const count = (path: string) => paths.filter((p) => p === path).length;
+  // Two more visits, but the shared data came from the cache.
+  expect(count('/rest/v1/rpc/trending_hashtags')).toBe(0);
+  expect(count('/rest/v1/rpc/top_creators')).toBe(0);
+  // The timeline itself is still fresh on every visit.
+  expect(count('/rest/v1/post_feed')).toBeGreaterThanOrEqual(2);
+});

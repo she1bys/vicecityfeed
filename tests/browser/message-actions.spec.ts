@@ -1227,3 +1227,66 @@ test.describe('reordering photos before sending', () => {
     }).toEqual([31, 33, 32]);
   });
 });
+
+test.describe('preloading', () => {
+  test.use({ viewport: { width: 1280, height: 860 } });
+
+  test('hovering a chat in the inbox loads it, so it opens at once even on a slow server', async ({ page }) => {
+    await page.goto('/social/messages/');
+    const row = page.getByRole('list', { name: 'Conversations' }).getByRole('link', { name: /Lucia/ });
+    await expect(row).toBeVisible();
+    await expect(page.locator('html[data-ready="true"]')).toBeAttached();
+
+    // Hovering asks the server for the chat itself (not just the page frame).
+    const preload = page.waitForRequest(
+      (request) => request.url().includes(`/social/messages/${CONVERSATION}`) && Boolean(request.headers()['rsc']),
+    );
+    await row.hover();
+    await preload;
+    await page.waitForTimeout(500);
+
+    // From now on the server answers slowly; the chat still opens straight away.
+    let slowStarted = 0;
+    await page.route(/127\.0\.0\.1:3101\/.*/, async (route) => {
+      const request = route.request();
+      if (request.method() === 'GET' && request.headers()['rsc']) {
+        slowStarted += 1;
+        await new Promise((resolve) => setTimeout(resolve, 4000));
+      }
+      await route.fallback();
+    });
+    const started = Date.now();
+    await row.click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Lucia' })).toBeVisible({ timeout: 2500 });
+    await expect(bubble(page, SECOND)).toBeVisible();
+    expect(Date.now() - started).toBeLessThan(2500);
+    // A fresh preload is not fetched again on opening.
+    expect(slowStarted).toBe(0);
+  });
+
+  test('an older preload opens at once, then catches up with messages sent since', async ({ page }) => {
+    await page.goto('/social/messages/');
+    const row = page.getByRole('list', { name: 'Conversations' }).getByRole('link', { name: /Lucia/ });
+    await expect(page.locator('html[data-ready="true"]')).toBeAttached();
+    const preload = page.waitForRequest(
+      (request) => request.url().includes(`/social/messages/${CONVERSATION}`) && Boolean(request.headers()['rsc']),
+    );
+    await row.hover();
+    await preload;
+    // Lucia writes while the preloaded copy gets older.
+    await page.waitForTimeout(3500);
+    const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const exp = Math.floor(Date.now() / 1000) + 86_400;
+    const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USERS.lucia.id, exp, role: 'authenticated', aud: 'authenticated' })}.sig`;
+    const sent = await page.request.post(`${MOCK}/rest/v1/messages`, {
+      headers: { Authorization: `Bearer ${token}`, apikey: 'anon', 'Content-Type': 'application/json' },
+      data: { conversation_id: CONVERSATION, sender_id: USERS.lucia.id, body: 'Sent after the preload' },
+    });
+    expect(sent.status()).toBe(201);
+
+    await row.click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Lucia' })).toBeVisible();
+    // Well before the 15-second check for new messages.
+    await expect(page.locator('.message-body', { hasText: 'Sent after the preload' })).toBeVisible({ timeout: 5000 });
+  });
+});
