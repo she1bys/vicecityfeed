@@ -19,8 +19,14 @@ export function SavedFeed({ articles }: SavedFeedProps) {
     .map((slug) => live.find((article) => article.slug === slug))
     .filter((article): article is FeedArticle => Boolean(article));
 
+  // Saved stories live on this device, so they are read after the page loads.
+  // Hold the same space meanwhile, so the footer does not jump down.
   if (!ready) {
-    return <p className="sr-only">Loading saved stories</p>;
+    return (
+      <div className="min-h-[40vh]" aria-busy="true">
+        <p className="sr-only">Loading saved stories</p>
+      </div>
+    );
   }
 
   if (saved.length === 0) {
