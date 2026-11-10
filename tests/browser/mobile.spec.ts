@@ -1,6 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 
-const PAGES = ['/', '/the-map/', '/album/', '/saved/', '/editorial-guidelines/', '/login/', '/signup/', '/settings/profile/', '/settings/preferences/'];
+const PAGES = ['/', '/the-map/', '/album/', '/browser/', '/browser/?q=trailer', '/saved/', '/editorial-guidelines/', '/login/', '/signup/', '/settings/profile/', '/settings/preferences/'];
 
 for (const [name, width] of [['iPhone SE (1st gen)', 320], ['iPhone SE', 375], ['iPhone 15', 393], ['iPhone 15 Pro Max', 430]] as const) {
   test(`${name}: every page fits the screen with no sideways scroll`, async ({ page }) => {

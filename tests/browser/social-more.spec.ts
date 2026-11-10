@@ -148,9 +148,9 @@ test('the Social menu never moves while the page scrolls, and stays fully in vie
   }
 });
 
-test('no footer on Social, Album, Notifications or Messages; footer on Articles', async ({ page }) => {
+test('no footer on Social, Album, Browser, Notifications or Messages; footer on Articles', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  for (const path of ['/social/', '/social/search/', '/album/']) {
+  for (const path of ['/social/', '/social/search/', '/album/', '/browser/']) {
     await page.goto(path);
     await expect(page.locator('footer'), path).toHaveCount(0, slow);
   }
@@ -177,6 +177,10 @@ test('the logo reloads Social and Album instead of going to Articles', async ({ 
   await expect(logo).toHaveAttribute('href', '/album/');
   await logo.click();
   await expect(page).toHaveURL(/\/album\/$/);
+
+  await page.goto('/browser/');
+  await expect(logo).toHaveAttribute('href', '/browser/');
+  await expect(logo).toHaveAccessibleName('Vice City Feed: reload Browser');
 
   await page.goto('/the-map/');
   await expect(logo).toHaveAttribute('href', '/');
