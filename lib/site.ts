@@ -16,6 +16,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Articles" },
   { href: "/social", label: "Social" },
   { href: "/album", label: "Album" },
+  { href: "/browser", label: "Browser" },
 ];
 
 /** Staff article desks: they live under the Articles tab. */
@@ -42,6 +43,7 @@ export const FOOTER_SITEMAP: NavItem[] = [
   { href: "/garage-mods", label: "Garage & Mods" },
   { href: "/reviews", label: "Reviews" },
   { href: "/album", label: "The Album" },
+  { href: "/browser", label: "Browser" },
   { href: "/editorial-guidelines", label: "Editorial Guidelines" },
   { href: "/rss.xml", label: "RSS Feed" },
 ];

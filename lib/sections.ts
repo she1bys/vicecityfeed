@@ -7,7 +7,16 @@ export function sectionHome(pathname: string): string {
     return "/social/";
   }
   if (pathname === "/album" || pathname.startsWith("/album/")) return "/album/";
+  if (pathname === "/browser" || pathname.startsWith("/browser/")) return "/browser/";
   return "/";
+}
+
+/** The area's name, for the logo's label ("reload Social"). */
+export function sectionName(home: string): string {
+  if (home === "/social/") return "Social";
+  if (home === "/album/") return "Album";
+  if (home === "/browser/") return "Browser";
+  return "Articles";
 }
 
 /** Article pages also go without the footer (their logo still goes to Articles). */

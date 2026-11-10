@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BrandMark } from "@/components/BrandMark";
 import { LOGO_PNG } from "@/lib/logo-paths";
-import { sectionHome, samePath } from "@/lib/sections";
+import { sectionHome, sectionName, samePath } from "@/lib/sections";
 import { SITE } from "@/lib/site";
 
 type SiteLogoProps = {
@@ -14,7 +14,7 @@ type SiteLogoProps = {
 
 /**
  * The logo goes to the home of the current area: Articles normally, Social
- * on Social pages, Album on the Album page. On that home page itself it
+ * on Social pages, Album on the Album page, Browser on the Browser page. On that home page itself it
  * reloads the page's data and scrolls to the top instead of navigating.
  */
 export function SiteLogo({ src = LOGO_PNG, size = "header" }: SiteLogoProps) {
@@ -33,7 +33,7 @@ export function SiteLogo({ src = LOGO_PNG, size = "header" }: SiteLogoProps) {
           router.refresh();
         }
       }}
-      aria-label={home === "/" ? SITE.name : `${SITE.name}: reload ${home === "/social/" ? "Social" : "Album"}`}
+      aria-label={home === "/" ? SITE.name : `${SITE.name}: reload ${sectionName(home)}`}
       data-logo-home={home}
       className="site-logo-link inline-flex shrink-0 items-center"
     >

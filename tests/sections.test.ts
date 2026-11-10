@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hidesFooter, samePath, sectionHome } from "../lib/sections";
+import { hidesFooter, samePath, sectionHome, sectionName } from "../lib/sections";
 
 test("the logo goes to the home of the current area", () => {
   assert.equal(sectionHome("/"), "/");
@@ -10,13 +10,17 @@ test("the logo goes to the home of the current area", () => {
   assert.equal(sectionHome("/social/notifications/"), "/social/");
   assert.equal(sectionHome("/social/messages/x/"), "/social/");
   assert.equal(sectionHome("/album"), "/album/");
+  assert.equal(sectionHome("/browser/"), "/browser/");
+  assert.equal(sectionHome("/browsers"), "/");
+  assert.equal(sectionName("/browser/"), "Browser");
+  assert.equal(sectionName("/social/"), "Social");
   assert.equal(sectionHome("/socialite"), "/");
   assert.equal(sectionHome("/u/lucia/"), "/social/");
   assert.equal(sectionHome("/posts/gta-6-map/"), "/");
 });
 
 test("no footer on Social, Notifications, Messages or Album", () => {
-  for (const path of ["/social/", "/social/search/", "/social/notifications/", "/social/messages/", "/album/", "/u/lucia/", "/posts/gta-6-map/"]) {
+  for (const path of ["/social/", "/social/search/", "/social/notifications/", "/social/messages/", "/album/", "/browser/", "/u/lucia/", "/posts/gta-6-map/"]) {
     assert.equal(hidesFooter(path), true, path);
   }
   for (const path of ["/", "/feed/", "/the-map/", "/user/", "/postscript/"]) {
