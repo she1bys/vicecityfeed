@@ -1783,3 +1783,14 @@ html:has(.chat-screen) .offline-banner-wrap {
   border-color: rgb(255 255 255 / 0.12);
   border-radius: 0.5rem;
 }
+
+/* Browser page: the window fills the screen below the site header (and above
+   the tab bar on phones), so it reads as the page itself. */
+.browser-window {
+  min-height: calc(100dvh - var(--header-total-max) - 5.75rem - env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .browser-window {
+    min-height: calc(100dvh - var(--header-total-max) - 1.5rem);
+  }
+}

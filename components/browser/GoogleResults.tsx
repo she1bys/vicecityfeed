@@ -85,7 +85,8 @@ export function GoogleResults({ query }: { query: string }) {
   }, [id, query]);
 
   return (
-    <div className="browser-results px-4 py-4 sm:px-6 sm:py-5">
+    // A readable column, centred in the full-width window.
+    <div className="browser-results mx-auto w-full max-w-4xl px-4 py-4 sm:px-6 sm:py-5">
       {status === "loading" ? (
         <p role="status" className="flex items-center gap-2.5 py-10 text-sm text-white/75">
           <Loader2 aria-hidden className="size-4 animate-spin" />

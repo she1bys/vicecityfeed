@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { BrowserWindow } from "@/components/browser/BrowserWindow";
-import { PageHeader } from "@/components/PageHeader";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/browser/" },
@@ -11,12 +10,10 @@ export const metadata: Metadata = {
 
 export default function BrowserPage() {
   return (
-    <main id="main" className="mx-auto w-full max-w-5xl px-4 pt-6 pb-16 md:px-6 md:pt-10">
-      <PageHeader
-        kicker="Google search"
-        title="Browser"
-        description="Search the web for GTA 6, right here. Results come from Google."
-      />
+    // The window fills the page from edge to edge (a slim gutter keeps its rounded corners in view).
+    <main id="main" className="w-full px-2 pt-2 pb-3 sm:px-3 sm:pt-3">
+      {/* The page's title, for screen readers and search engines (the window is the page). */}
+      <h1 className="sr-only">Browser</h1>
       <BrowserWindow />
     </main>
   );

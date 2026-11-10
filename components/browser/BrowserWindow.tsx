@@ -80,7 +80,7 @@ export function BrowserWindow() {
     <section
       aria-label="Browser window"
       data-browser-window
-      className="overflow-hidden rounded-3xl border border-white/12 bg-surface shadow-[0_24px_70px_rgb(0_0_0/0.45)]"
+      className="browser-window flex flex-col overflow-hidden rounded-3xl border border-white/12 bg-surface shadow-[0_24px_70px_rgb(0_0_0/0.45)]"
     >
       {/* Title bar: the tab shows what this window is on. */}
       <div className="flex items-center gap-3 bg-black/55 px-4 pt-3">
@@ -114,7 +114,7 @@ export function BrowserWindow() {
           aria-label="Forward"
           disabled={history.index >= history.entries.length - 1}
           onClick={() => go({ ...history, index: history.index + 1 })}
-          className={`${toolButton} max-[379px]:hidden`}
+          className={`${toolButton} max-[479px]:hidden`}
         >
           <ArrowRight aria-hidden className="size-[18px]" />
         </button>
@@ -128,7 +128,7 @@ export function BrowserWindow() {
           <House aria-hidden className="size-[18px]" />
         </button>
         <form role="search" aria-label="Google search for GTA 6" onSubmit={onSubmit} className="ml-1 flex min-w-0 flex-1 items-center gap-2">
-          <label className="search-field-plain flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-white/12 bg-black/50 px-4 focus-within:border-white/45">
+          <label className="search-field-plain flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-white/12 bg-black/50 px-3 focus-within:border-white/45 sm:px-4">
             <Search aria-hidden className="size-[18px] shrink-0 text-white/60" />
             <span className="sr-only">Search Google for GTA 6</span>
             <input
@@ -142,7 +142,7 @@ export function BrowserWindow() {
               autoComplete="off"
               autoCapitalize="none"
               enterKeyHint="search"
-              className="min-w-0 flex-1 bg-transparent text-base text-white placeholder:text-white/50 focus-visible:outline-none md:text-[15px]"
+              className="min-w-0 flex-1 bg-transparent text-base text-ellipsis text-white placeholder:text-white/50 focus-visible:outline-none md:text-[15px]"
             />
           </label>
           <button
@@ -154,8 +154,8 @@ export function BrowserWindow() {
         </form>
       </div>
 
-      {/* The page inside the window. */}
-      <div className="min-h-[26rem] sm:min-h-[30rem]">
+      {/* The page inside the window (it takes all the height the window has). */}
+      <div className="flex-1">
         {!current ? (
           <StartPage onSearch={search} />
         ) : inWindow ? (
