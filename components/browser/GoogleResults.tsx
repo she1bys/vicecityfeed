@@ -1,0 +1,117 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { ExternalLink, Loader2 } from "lucide-react";
+import { GOOGLE_CSE_ID, googleSearchUrl } from "@/lib/browser-search";
+
+type SearchElement = { execute: (query: string) => void };
+type SearchElementApi = {
+  render: (options: { div: string; tag: "searchresults-only"; gname: string; attributes?: Record<string, string | boolean> }) => void;
+  getElement: (gname: string) => SearchElement | null;
+};
+
+declare global {
+  interface Window {
+    __gcse?: { parsetags: "explicit"; initializationCallback: () => void };
+    google?: { search?: { cse?: { element?: SearchElementApi } } };
+  }
+}
+
+const LOAD_TIMEOUT_MS = 12_000;
+let loading: Promise<SearchElementApi> | null = null;
+
+/** Loads Google's search script once (only when someone searches). */
+function loadGoogleSearch(): Promise<SearchElementApi> {
+  const ready = window.google?.search?.cse?.element;
+  if (ready) return Promise.resolve(ready);
+  loading ??= new Promise<SearchElementApi>((resolve, reject) => {
+    const fail = () => {
+      loading = null;
+      reject(new Error("Google search did not load"));
+    };
+    const timer = window.setTimeout(fail, LOAD_TIMEOUT_MS);
+    window.__gcse = {
+      // We place the results ourselves, inside the browser window.
+      parsetags: "explicit",
+      initializationCallback: () => {
+        window.clearTimeout(timer);
+        const api = window.google?.search?.cse?.element;
+        if (api) resolve(api);
+        else fail();
+      },
+    };
+    const script = document.createElement("script");
+    script.src = `https://cse.google.com/cse.js?cx=${encodeURIComponent(GOOGLE_CSE_ID)}`;
+    script.async = true;
+    script.onerror = () => {
+      window.clearTimeout(timer);
+      script.remove();
+      fail();
+    };
+    document.head.appendChild(script);
+  });
+  return loading;
+}
+
+/**
+ * Google's results for a search, shown inside the browser window (Google
+ * Programmable Search). Result links open in a new tab. If Google's script
+ * is blocked or slow, a link to the same search on google.com is offered.
+ */
+export function GoogleResults({ query }: { query: string }) {
+  const id = `google-results-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const rendered = useRef(false);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+
+  useEffect(() => {
+    let cancelled = false;
+    loadGoogleSearch().then(
+      (api) => {
+        if (cancelled) return;
+        if (!rendered.current) {
+          api.render({ div: id, tag: "searchresults-only", gname: id, attributes: { linkTarget: "_blank" } });
+          rendered.current = true;
+        }
+        api.getElement(id)?.execute(query);
+        setStatus("ready");
+      },
+      () => {
+        if (!cancelled) setStatus("failed");
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [id, query]);
+
+  return (
+    <div className="browser-results px-4 py-4 sm:px-6 sm:py-5">
+      {status === "loading" ? (
+        <p role="status" className="flex items-center gap-2.5 py-10 text-sm text-white/75">
+          <Loader2 aria-hidden className="size-4 animate-spin" />
+          Loading results from Google…
+        </p>
+      ) : null}
+      {status === "failed" ? (
+        <div role="alert" className="py-8">
+          <p className="text-base font-bold text-white">Google&apos;s results could not load here</p>
+          <p className="mt-1.5 max-w-prose text-sm leading-relaxed text-white/75">
+            A content blocker or a slow connection may be in the way. You can open the same search on Google.
+          </p>
+          <a
+            href={googleSearchUrl(query)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="tap-press mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-black hover:bg-vice-pink hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            Open on Google
+            <ExternalLink aria-hidden className="size-4" />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        </div>
+      ) : null}
+      {/* Google fills this box; React leaves its contents alone. */}
+      <div id={id} hidden={status !== "ready"} />
+    </div>
+  );
+}

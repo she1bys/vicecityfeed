@@ -1644,3 +1644,142 @@ html:has(.chat-screen) .offline-banner-wrap {
   transition: transform var(--dur) var(--ease-out);
   touch-action: pan-y;
 }
+
+/*
+ * Browser page: Google's search results (Programmable Search), restyled for
+ * the dark window. Google ships a white panel with blue links; these rules
+ * only recolour it. Ads and Google's branding are left as Google shows them.
+ */
+.browser-results .gsc-control-cse,
+.browser-results .gsc-control-cse .gsc-table-result {
+  font-family: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.browser-results .gsc-webResult.gsc-result,
+.browser-results .gsc-webResult.gsc-result:hover,
+.browser-results .gsc-results .gsc-imageResult,
+.browser-results .gsc-results .gsc-imageResult:hover {
+  background: transparent;
+  border-color: transparent;
+  padding: 0.85rem 0;
+}
+.browser-results .gsc-above-wrapper-area,
+.browser-results .gsc-refinementsArea,
+.browser-results .gsc-tabsArea {
+  background: transparent !important;
+  border-color: rgb(255 255 255 / 0.1) !important;
+}
+.browser-results .gs-webResult.gs-result a.gs-title:link,
+.browser-results .gs-webResult.gs-result a.gs-title:visited,
+.browser-results .gs-webResult.gs-result a.gs-title:link b,
+.browser-results .gs-webResult.gs-result a.gs-title:visited b,
+.browser-results .gs-imageResult a.gs-title:link,
+.browser-results .gs-imageResult a.gs-title:link b {
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.browser-results .gs-webResult.gs-result a.gs-title:hover,
+.browser-results .gs-webResult.gs-result a.gs-title:hover b,
+.browser-results .gs-webResult.gs-result a.gs-title:focus-visible {
+  color: rgb(var(--accent-rgb));
+  text-decoration: underline;
+}
+/* (!important: each Google engine ships its own colour theme inline.) */
+.browser-results .gsc-control-cse .gs-snippet,
+.browser-results .gsc-control-cse .gs-fileFormatType,
+.browser-results .gsc-control-cse .gs-snippet b {
+  color: rgb(255 255 255 / 0.78) !important;
+  line-height: 1.55;
+}
+.browser-results .gsc-control-cse .gs-snippet b {
+  color: #fff !important;
+}
+.browser-results .gsc-url-top,
+.browser-results .gs-webResult div.gs-visibleUrl,
+.browser-results .gs-imageResult div.gs-visibleUrl,
+.browser-results .gs-webResult div.gs-visibleUrl span,
+.browser-results .gsc-result-info,
+.browser-results .gsc-orderby-label,
+.browser-results .gcsc-branding-text,
+.browser-results .gsc-branding-text {
+  color: rgb(255 255 255 / 0.62);
+}
+.browser-results .gs-no-results-result .gs-snippet,
+.browser-results .gs-error-result .gs-snippet {
+  background: transparent;
+  border: 0;
+  color: #fff;
+  margin: 1.5rem 0 0.5rem;
+}
+.browser-results .gcsc-find-more-on-google,
+.browser-results .gcsc-find-more-on-google-query,
+.browser-results .gs-spelling,
+.browser-results .gs-spelling a {
+  color: #fff;
+}
+.browser-results .gsc-control-cse .gs-per-result-labels,
+.browser-results .gsc-control-cse .gs-per-result-labels a.gs-label {
+  color: rgb(255 255 255 / 0.7) !important;
+}
+.browser-results .gcsc-find-more-on-google-magnifier {
+  fill: #fff;
+}
+/* Filters ("All results", ...) and Google's tabs. */
+.browser-results .gsc-refinementHeader,
+.browser-results .gsc-refinementHeader.gsc-refinementhInactive,
+.browser-results .gsc-tabHeader.gsc-tabhInactive,
+.browser-results .gsc-tabHeader.gsc-tabhActive {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: rgb(255 255 255 / 0.7) !important;
+  padding: 0.5rem 0.75rem;
+}
+.browser-results .gsc-refinementHeader.gsc-refinementhActive,
+.browser-results .gsc-tabHeader.gsc-tabhActive {
+  color: #fff !important;
+  border-bottom: 2px solid rgb(var(--accent-rgb)) !important;
+}
+/* Page numbers. */
+.browser-results .gsc-results .gsc-cursor-box {
+  margin: 1.25rem 0 0.5rem;
+}
+.browser-results .gsc-results .gsc-cursor-box .gsc-cursor-page {
+  display: inline-grid;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  place-items: center;
+  margin-right: 0.35rem;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  text-decoration: none;
+}
+.browser-results .gsc-results .gsc-cursor-box .gsc-cursor-page:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+.browser-results .gsc-results .gsc-cursor-box .gsc-cursor-current-page {
+  background: rgb(var(--accent-rgb));
+  color: var(--accent-ink);
+}
+/* "Sort by" menu. */
+.browser-results .gsc-selected-option-container {
+  background: rgb(255 255 255 / 0.06);
+  border-color: rgb(255 255 255 / 0.15);
+  color: #fff;
+}
+.browser-results .gsc-option-menu {
+  background: #1c1c1c;
+  border-color: rgb(255 255 255 / 0.15);
+  color: #fff;
+}
+.browser-results .gsc-option-menu-item-highlighted {
+  background: rgb(255 255 255 / 0.1);
+}
+.browser-results .gs-image {
+  border-color: rgb(255 255 255 / 0.12);
+  border-radius: 0.5rem;
+}
