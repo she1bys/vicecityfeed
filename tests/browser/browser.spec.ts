@@ -35,6 +35,27 @@ test('the browser window has rounded corners that clip what is inside', async ({
   expect(style.overflow).toBe('hidden');
 });
 
+test('the window is the whole page: no heading block above it, and it spans the screen', async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [393, 852]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/browser/');
+    const rect = (await win(page).boundingBox())!;
+    // Edge to edge, with only a slim gutter that keeps the rounded corners in view.
+    expect(rect.x, `${width}px left`).toBeLessThanOrEqual(12);
+    expect(width - (rect.x + rect.width), `${width}px right`).toBeLessThanOrEqual(12);
+    // It starts right under the site header: nothing sits between them.
+    const header = (await page.locator('header.header-bar').boundingBox())!;
+    expect(rect.y - (header.y + header.height), `${width}px gap`).toBeLessThanOrEqual(16);
+    // And it reaches the bottom of the screen (above the tab bar on phones).
+    expect(rect.y + rect.height, `${width}px bottom`).toBeGreaterThanOrEqual(height - (width < 768 ? 100 : 30));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+  }
+  await expect(page.getByText('Search the web for GTA 6, right here.')).toHaveCount(0);
+  await expect(page.getByText('Google search', { exact: true })).toHaveCount(0);
+  // The page still has its one title, for screen readers and search engines.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Browser');
+});
+
 test('a search is kept to GTA 6 and opens on Google; Back, Forward and Start page move through the window', async ({ page }) => {
   await stubGoogle(page);
   await page.setViewportSize({ width: 1280, height: 900 });

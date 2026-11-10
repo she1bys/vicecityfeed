@@ -84,7 +84,11 @@ test.describe('on a phone', () => {
     expect((await starts(page)).slice(0, 4)).toEqual(OFFICIAL);
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled);
 
-    // Let the swipe's fling finish before measuring the rows.
+    // Let the swipe's fling finish, then bring the list to the middle of the
+    // screen (a fling can leave it under the fixed header, where a press
+    // would land on the header instead).
+    await page.waitForTimeout(600);
+    await rows(page).nth(1).evaluate((row) => row.scrollIntoView({ block: 'center' }));
     await expect
       .poll(async () => {
         // Still for half a second: a touch that stops a fling is not a press.
