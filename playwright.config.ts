@@ -26,8 +26,8 @@ export default defineConfig({
     { command: 'VCF_UI_PREVIEW=1 npx next start -p 3100', port: 3100, reuseExistingServer: false },
     { command: 'node tests/mock-supabase/server.mjs', port: 54321, reuseExistingServer: false },
     {
-      // (The Google engine ID is set here, so this build shows results inside the Browser window.)
-      command: `NEXT_DIST_DIR=.next-e2e NEXT_PUBLIC_GOOGLE_CSE_ID=test-engine NEXT_PUBLIC_SUPABASE_URL=${MOCK} NEXT_PUBLIC_SUPABASE_ANON_KEY=test-anon-key npx next build && NEXT_DIST_DIR=.next-e2e NEXT_PUBLIC_SUPABASE_URL=${MOCK} NEXT_PUBLIC_SUPABASE_ANON_KEY=test-anon-key npx next start -p 3101`,
+      // (The Google engine is turned off here, so this build covers "open on google.com" for the Browser page.)
+      command: `NEXT_DIST_DIR=.next-e2e NEXT_PUBLIC_GOOGLE_CSE_ID=off NEXT_PUBLIC_SUPABASE_URL=${MOCK} NEXT_PUBLIC_SUPABASE_ANON_KEY=test-anon-key npx next build && NEXT_DIST_DIR=.next-e2e NEXT_PUBLIC_SUPABASE_URL=${MOCK} NEXT_PUBLIC_SUPABASE_ANON_KEY=test-anon-key npx next start -p 3101`,
       port: 3101,
       reuseExistingServer: false,
       timeout: 600_000,

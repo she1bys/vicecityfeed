@@ -1,72 +1,52 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// The Browser page with a Google engine ID set (this build sets
-// NEXT_PUBLIC_GOOGLE_CSE_ID=test-engine): results show inside the window.
-// Google's script is replaced by a small stand-in with the same interface.
+// The Browser page with the Google engine turned off (this build sets
+// NEXT_PUBLIC_GOOGLE_CSE_ID=off): searches open on google.com in a new tab.
 test.describe.configure({ timeout: 60_000 });
 
 const box = (page: Page) => page.getByRole('searchbox', { name: 'Search Google for GTA 6' });
 const win = (page: Page) => page.getByRole('region', { name: 'Browser window' });
 
-const FAKE_GOOGLE = `
-  (() => {
-    const boxes = {};
-    window.google = { search: { cse: { element: {
-      render(options) {
-        boxes[options.gname] = options;
-        window.__rendered = (window.__rendered || 0) + 1;
-      },
-      getElement(gname) {
-        const options = boxes[gname];
-        if (!options) return null;
-        return { execute(query) {
-          const target = options.attributes.linkTarget;
-          document.getElementById(options.div).innerHTML =
-            '<div class="gsc-control-cse"><a class="gs-title" target="' + target + '" href="https://example.com/result">Result for ' + query + '</a></div>';
-        } };
-      },
-    } } } };
-    window.__gcse.initializationCallback();
-  })();
-`;
+/** Google itself is not needed: answer its search page with a stub. */
+async function stubGoogle(page: Page) {
+  await page.context().route(/^https:\/\/www\.google\.com\//, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Google</title>' }));
+}
 
-test('with an engine ID, Google results show inside the window, kept to GTA 6', async ({ page }) => {
+test('with the engine off, a search opens on Google in a new tab, kept to GTA 6', async ({ page }) => {
+  await stubGoogle(page);
   const scripts: string[] = [];
-  await page.route(/^https:\/\/cse\.google\.com\/cse\.js/, (route) => {
-    scripts.push(route.request().url());
-    return route.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_GOOGLE });
+  page.on('request', (request) => {
+    if (request.url().includes('cse.google.com')) scripts.push(request.url());
   });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/browser/');
   await expect(page.locator('html[data-ready="true"]')).toBeAttached({ timeout: 20_000 });
-  // Google's script is not loaded until someone searches.
-  await page.waitForTimeout(500);
-  expect(scripts).toEqual([]);
 
-  await box(page).fill('trailer 3');
+  await box(page).fill('release date');
+  const popup = page.waitForEvent('popup');
   await box(page).press('Enter');
-  const result = win(page).getByRole('link', { name: 'Result for trailer 3 GTA 6' });
-  await expect(result).toBeVisible();
-  // Results open in a new tab; nothing else opened.
-  await expect(result).toHaveAttribute('target', '_blank');
-  expect(page.context().pages()).toHaveLength(1);
-  expect(scripts).toHaveLength(1);
-  expect(new URL(scripts[0]).searchParams.get('cx')).toBe('test-engine');
-  await expect(page).toHaveURL(/\/browser\/\?q=trailer%203$/);
+  const google = await popup;
+  await google.waitForURL(/google\.com\/search/);
+  expect(new URL(google.url()).searchParams.get('q')).toBe('release date GTA 6');
+  await google.close();
+  await expect(win(page).getByRole('heading', { name: 'Results for “release date GTA 6” opened on Google' })).toBeVisible();
+  await expect(win(page).getByRole('link', { name: /Open the results on Google/ })).toHaveAttribute('href', 'https://www.google.com/search?q=release%20date%20GTA%206');
+  await expect(page).toHaveURL(/\/browser\/\?q=release%20date$/);
 
-  // Another search reuses the same results box and script.
-  await win(page).getByRole('button', { name: 'Start page' }).click();
-  await win(page).getByRole('button', { name: 'PC version' }).click();
-  await expect(win(page).getByRole('link', { name: 'Result for PC version GTA 6' })).toBeVisible();
+  // Back and Forward move through the window without opening more tabs.
   await win(page).getByRole('button', { name: 'Back' }).click();
-  await win(page).getByRole('button', { name: 'Back' }).click();
-  await expect(win(page).getByRole('link', { name: 'Result for trailer 3 GTA 6' })).toBeVisible();
-  expect(scripts).toHaveLength(1);
+  await expect(win(page).getByRole('heading', { name: 'Search the web for GTA 6' })).toBeVisible();
+  await win(page).getByRole('button', { name: 'Forward' }).click();
+  await expect(win(page).getByRole('heading', { name: /release date GTA 6/ })).toBeVisible();
+  expect(page.context().pages()).toHaveLength(1);
+  // Google's in-page script is never loaded in this mode.
+  expect(scripts).toEqual([]);
 });
 
-test('if Google is blocked, the window says so and links to the same search on Google', async ({ page }) => {
-  await page.route(/^https:\/\/cse\.google\.com\//, (route) => route.abort());
-  await page.goto('/browser/?q=map');
-  await expect(win(page).getByRole('alert')).toContainText("Google's results could not load here");
-  await expect(win(page).getByRole('link', { name: /Open on Google/ })).toHaveAttribute('href', 'https://www.google.com/search?q=map%20GTA%206');
+test('with the engine off, a shared link shows its search without opening a tab by itself', async ({ page }) => {
+  await stubGoogle(page);
+  await page.goto('/browser/?q=GTA%20VI%20map');
+  await expect(win(page).getByRole('heading', { name: 'Results for “GTA VI map” opened on Google' })).toBeVisible();
+  await expect(box(page)).toHaveValue('GTA VI map');
+  expect(page.context().pages()).toHaveLength(1);
 });

@@ -5,6 +5,8 @@ const PAGES = ['/', '/the-map/', '/album/', '/browser/', '/browser/?q=trailer', 
 for (const [name, width] of [['iPhone SE (1st gen)', 320], ['iPhone SE', 375], ['iPhone 15', 393], ['iPhone 15 Pro Max', 430]] as const) {
   test(`${name}: every page fits the screen with no sideways scroll`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
+    // The Browser page's Google results are not needed here (no network in tests).
+    await page.route(/cse\.google\.com/, (route) => route.abort());
     for (const path of PAGES) {
       await page.goto(path);
       const overflow = await page.evaluate(() => {
