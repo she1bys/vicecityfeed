@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
+import { pageHost, resultPageUrl } from "@/lib/browser-pages";
 import { GOOGLE_CSE_ID, googleSearchUrl } from "@/lib/browser-search";
 
 type SearchElement = { execute: (query: string) => void };
@@ -55,10 +56,21 @@ function loadGoogleSearch(): Promise<SearchElementApi> {
 
 /**
  * Google's results for a search, shown inside the browser window (Google
- * Programmable Search). Result links open in a new tab. If Google's script
- * is blocked or slow, a link to the same search on google.com is offered.
+ * Programmable Search). A clicked result is handed to the window to open
+ * there (onOpenPage); Ctrl/Cmd-click still opens a new tab. If Google's
+ * script is blocked or slow, a link to the same search on google.com is
+ * offered.
  */
-export function GoogleResults({ query }: { query: string }) {
+export function GoogleResults({
+  query,
+  hidden = false,
+  onOpenPage,
+}: {
+  query: string;
+  /** Kept on the page (with its place) while a result is open on top of it. */
+  hidden?: boolean;
+  onOpenPage: (url: string, title: string) => void;
+}) {
   const id = `google-results-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const rendered = useRef(false);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
@@ -91,9 +103,27 @@ export function GoogleResults({ query }: { query: string }) {
     };
   }, [id, query]);
 
+  // A plain click on a result opens it in this window, not a new tab. Google's
+  // own controls (page numbers, image previews, its "on Google" link) and its
+  // ads are left exactly as Google handles them.
+  function onClick(event: MouseEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const anchor = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
+    if (!anchor) return;
+    // data-ctorig is the result's real address (the href may be Google's redirect).
+    const url = resultPageUrl(anchor.dataset.ctorig ?? anchor.href);
+    if (!url) return;
+    event.preventDefault();
+    const title =
+      anchor.textContent?.trim() ||
+      anchor.closest(".gsc-result")?.querySelector("a.gs-title")?.textContent?.trim() ||
+      pageHost(url.href);
+    onOpenPage(url.href, title);
+  }
+
   return (
     // A readable column, centred in the full-width window.
-    <div className="browser-results mx-auto w-full max-w-4xl px-4 py-4 sm:px-6 sm:py-5">
+    <div hidden={hidden} onClick={onClick} className="browser-results mx-auto w-full max-w-4xl px-4 py-4 sm:px-6 sm:py-5">
       {status === "loading" ? (
         <p role="status" className="flex items-center gap-2.5 py-10 text-sm text-white/75">
           <Loader2 aria-hidden className="size-4 animate-spin" />

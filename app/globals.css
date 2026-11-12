@@ -1794,3 +1794,15 @@ html:has(.chat-screen) .offline-banner-wrap {
     min-height: calc(100dvh - var(--header-total-max) - 1.5rem);
   }
 }
+
+/* Browser tabs scroll sideways when there are many (no scrollbar, like a real browser). */
+.browser-tabs {
+  scrollbar-width: none;
+}
+.browser-tabs::-webkit-scrollbar {
+  display: none;
+}
+/* A page opened in a tab fills the window's height. */
+.browser-frame {
+  min-height: 60dvh;
+}
