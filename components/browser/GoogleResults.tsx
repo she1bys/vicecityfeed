@@ -69,7 +69,14 @@ export function GoogleResults({ query }: { query: string }) {
       (api) => {
         if (cancelled) return;
         if (!rendered.current) {
-          api.render({ div: id, tag: "searchresults-only", gname: id, attributes: { linkTarget: "_blank" } });
+          api.render({
+            div: id,
+            tag: "searchresults-only",
+            gname: id,
+            // overlayResults: keep results in this box even when the engine's
+            // own layout (in Google's control panel) is "Overlay".
+            attributes: { linkTarget: "_blank", overlayResults: false },
+          });
           rendered.current = true;
         }
         api.getElement(id)?.execute(query);

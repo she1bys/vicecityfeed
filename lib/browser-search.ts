@@ -2,12 +2,14 @@
  * The Browser page's Google search (Google Programmable Search Engine).
  *
  * The engine ID is public (it appears in the page for every visitor), like the
- * Supabase anon key. Set NEXT_PUBLIC_GOOGLE_CSE_ID in Vercel, or paste it
- * here. Until one is set, searches open on google.com in a new tab.
+ * Supabase anon key. NEXT_PUBLIC_GOOGLE_CSE_ID overrides the one here; the
+ * value "off" turns the engine off, and searches then open on google.com in
+ * a new tab.
  */
-const PUBLIC_GOOGLE_CSE_ID = "";
+const PUBLIC_GOOGLE_CSE_ID = "435b9f244c4c1450b";
 
-export const GOOGLE_CSE_ID = process.env.NEXT_PUBLIC_GOOGLE_CSE_ID?.trim() || PUBLIC_GOOGLE_CSE_ID;
+const fromEnv = process.env.NEXT_PUBLIC_GOOGLE_CSE_ID?.trim();
+export const GOOGLE_CSE_ID = fromEnv === "off" ? "" : fromEnv || PUBLIC_GOOGLE_CSE_ID;
 
 export const SEARCH_MAX_LENGTH = 120;
 
