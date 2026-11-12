@@ -7,7 +7,8 @@ import { pageHost, youtubeEmbedUrl, type Frameable } from "@/lib/browser-pages";
 /** Asks our server whether the site lets itself be shown in a frame. */
 async function askFrameable(url: string, signal: AbortSignal): Promise<Frameable> {
   try {
-    const response = await fetch(`/api/browser/frameable?url=${encodeURIComponent(url)}`, { signal });
+    // (Trailing slash: the site serves every address with one, so this avoids a redirect.)
+    const response = await fetch(`/api/browser/frameable/?url=${encodeURIComponent(url)}`, { signal });
     if (!response.ok) return "unknown";
     const data = (await response.json()) as { frameable?: Frameable };
     return data.frameable === "yes" || data.frameable === "no" ? data.frameable : "unknown";

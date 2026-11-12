@@ -380,10 +380,10 @@ test('phone: the tab in front is always fully in view in the tab strip', async (
 });
 
 test('the framing check only answers for public https sites', async ({ request }) => {
-  expect((await request.get('/api/browser/frameable')).status()).toBe(400);
-  expect((await request.get('/api/browser/frameable?url=not-a-link')).status()).toBe(400);
+  expect((await request.get('/api/browser/frameable/')).status()).toBe(400);
+  expect((await request.get('/api/browser/frameable/?url=not-a-link')).status()).toBe(400);
   for (const url of ['https://127.0.0.1/', 'https://localhost/', 'http://example.com/', 'https://10.0.0.1/admin', 'https://www.google.com/']) {
-    const response = await request.get(`/api/browser/frameable?url=${encodeURIComponent(url)}`);
+    const response = await request.get(`/api/browser/frameable/?url=${encodeURIComponent(url)}`);
     expect(await response.json(), url).toEqual({ frameable: 'no' });
   }
 });
