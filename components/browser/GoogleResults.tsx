@@ -63,12 +63,12 @@ function loadGoogleSearch(): Promise<SearchElementApi> {
  */
 export function GoogleResults({
   query,
-  hidden = false,
+  reloads = 0,
   onOpenPage,
 }: {
   query: string;
-  /** Kept on the page (with its place) while a result is open on top of it. */
-  hidden?: boolean;
+  /** Goes up when Reload is pressed: the search runs again. */
+  reloads?: number;
   onOpenPage: (url: string, title: string) => void;
 }) {
   const id = `google-results-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -101,7 +101,7 @@ export function GoogleResults({
     return () => {
       cancelled = true;
     };
-  }, [id, query]);
+  }, [id, query, reloads]);
 
   // A plain click on a result opens it in this window, not a new tab. Google's
   // own controls (page numbers, image previews, its "on Google" link) and its
@@ -123,7 +123,7 @@ export function GoogleResults({
 
   return (
     // A readable column, centred in the full-width window.
-    <div hidden={hidden} onClick={onClick} className="browser-results mx-auto w-full max-w-4xl px-4 py-4 sm:px-6 sm:py-5">
+    <div onClick={onClick} className="browser-results mx-auto w-full max-w-4xl px-4 py-4 sm:px-6 sm:py-5">
       {status === "loading" ? (
         <p role="status" className="flex items-center gap-2.5 py-10 text-sm text-white/75">
           <Loader2 aria-hidden className="size-4 animate-spin" />

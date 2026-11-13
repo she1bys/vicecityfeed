@@ -1784,14 +1784,76 @@ html:has(.chat-screen) .offline-banner-wrap {
   border-radius: 0.5rem;
 }
 
-/* Browser page: the window fills the screen below the site header (and above
-   the tab bar on phones), so it reads as the page itself. */
+/*
+ * Browser page: it opens "docked". The site header is in its slim state from
+ * the start (no scrolling needed), and the window fills the rest of the
+ * screen (above the tab bar on phones). The page itself does not scroll; each
+ * tab scrolls inside the window, so the tabs and toolbar stay in view.
+ * (!important: Navbar sets --shrink inline as the page scrolls.)
+ */
+html:has(.browser-window) .header-bar {
+  --shrink: 1 !important;
+}
+html:has(.browser-window) .header-bar::after {
+  opacity: 1;
+}
+html:has(.browser-window) .header-spacer {
+  height: var(--header-total-min);
+}
 .browser-window {
-  min-height: calc(100dvh - var(--header-total-max) - 5.75rem - env(safe-area-inset-bottom));
+  height: calc(100dvh - var(--header-total-min) - 6rem - env(safe-area-inset-bottom));
+  min-height: 22rem;
 }
 @media (min-width: 768px) {
   .browser-window {
-    min-height: calc(100dvh - var(--header-total-max) - 1.5rem);
+    height: calc(100dvh - var(--header-total-min) - 1.5rem);
+  }
+}
+/* Full screen (from the browser's menu): the window is the whole screen. */
+.browser-window:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  border: 0;
+  border-radius: 0;
+}
+.browser-window::backdrop {
+  background: #000;
+}
+
+/* A tab being dragged follows the pointer; the others slide out of its way. */
+.browser-tab {
+  transition: transform var(--dur) var(--ease-out);
+  touch-action: pan-x;
+}
+
+/* A thin bar under the address strip while a page loads (transform only). */
+.browser-progress {
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 2px;
+  overflow: hidden;
+}
+.browser-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: rgb(var(--accent-rgb));
+  animation: browser-progress 1.1s var(--ease-standard) infinite;
+}
+@keyframes browser-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .browser-progress::after {
+    width: 100%;
+    opacity: 0.6;
+    animation: none;
   }
 }
 
@@ -1802,7 +1864,15 @@ html:has(.chat-screen) .offline-banner-wrap {
 .browser-tabs::-webkit-scrollbar {
   display: none;
 }
-/* A page opened in a tab fills the window's height. */
+/* A page opened in a tab fills the tab. */
 .browser-frame {
-  min-height: 60dvh;
+  display: block;
+}
+
+/* Tabs behind the one in front stay loaded (with their page and place on it)
+   but hidden. Google's results set their own visibility, so every descendant
+   is hidden too. */
+[data-tab-panel]:not([data-active]),
+[data-tab-panel]:not([data-active]) * {
+  visibility: hidden !important;
 }
