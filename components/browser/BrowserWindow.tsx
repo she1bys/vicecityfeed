@@ -223,7 +223,7 @@ export function BrowserWindow() {
       ref={windowRef}
       aria-label="Browser window"
       data-browser-window
-      className="browser-window relative flex flex-col overflow-hidden rounded-3xl border border-white/12 bg-surface shadow-[0_24px_70px_rgb(0_0_0/0.45)]"
+      className="browser-window docked-window relative flex flex-col overflow-hidden rounded-3xl border border-white/12 bg-surface shadow-[0_24px_70px_rgb(0_0_0/0.45)]"
     >
       {/* Title bar: the tabs, and a button for a new one. */}
       <div className="flex shrink-0 items-end gap-2 bg-black/55 pt-2 pr-2 pl-4">

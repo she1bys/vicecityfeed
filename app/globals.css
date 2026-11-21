@@ -1785,38 +1785,38 @@ html:has(.chat-screen) .offline-banner-wrap {
 }
 
 /*
- * Browser page: it opens "docked". The site header is in its slim state from
- * the start (no scrolling needed), and the window fills the rest of the
- * screen (above the tab bar on phones). The page itself does not scroll; each
- * tab scrolls inside the window, so the tabs and toolbar stay in view.
+ * Browser and Map pages: they open "docked". The site header is in its slim
+ * state from the start (no scrolling needed), and the window fills the rest of
+ * the screen (above the tab bar on phones). The page itself does not scroll;
+ * everything scrolls inside the window, so its controls stay in view.
  * (!important: Navbar sets --shrink inline as the page scrolls.)
  */
-html:has(.browser-window) .header-bar {
+html:has(.docked-window) .header-bar {
   --shrink: 1 !important;
 }
-html:has(.browser-window) .header-bar::after {
+html:has(.docked-window) .header-bar::after {
   opacity: 1;
 }
-html:has(.browser-window) .header-spacer {
+html:has(.docked-window) .header-spacer {
   height: var(--header-total-min);
 }
-.browser-window {
+.docked-window {
   height: calc(100dvh - var(--header-total-min) - 6rem - env(safe-area-inset-bottom));
   min-height: 22rem;
 }
 @media (min-width: 768px) {
-  .browser-window {
+  .docked-window {
     height: calc(100dvh - var(--header-total-min) - 1.5rem);
   }
 }
-/* Full screen (from the browser's menu): the window is the whole screen. */
-.browser-window:fullscreen {
+/* Full screen (from the window's own button): the window is the whole screen. */
+.docked-window:fullscreen {
   width: 100vw;
   height: 100vh;
   border: 0;
   border-radius: 0;
 }
-.browser-window::backdrop {
+.docked-window::backdrop {
   background: #000;
 }
 
@@ -1875,4 +1875,77 @@ html:has(.browser-window) .header-spacer {
 [data-tab-panel]:not([data-active]),
 [data-tab-panel]:not([data-active]) * {
   visibility: hidden !important;
+}
+
+/*
+ * Map page (Leaflet). The map sits on black; markers are round buttons with
+ * the category's icon. Found places fade; the picked one turns the accent
+ * colour and grows (transform only).
+ */
+.map-canvas.leaflet-container {
+  /* The sea colour at the edge of Rockstar's map, so the map never ends in a hard edge. */
+  background: #01a9c9;
+  font: inherit;
+  outline: none;
+}
+.map-canvas.leaflet-container:focus-visible {
+  box-shadow: inset 0 0 0 3px #fff;
+}
+.map-canvas[data-placing],
+.map-canvas[data-placing] .leaflet-interactive {
+  cursor: crosshair;
+}
+.map-marker {
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+}
+.map-canvas:not([data-close]) .map-marker[data-detail]:not([aria-pressed]) {
+  display: none;
+}
+.map-marker:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.map-marker-dot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  background: rgb(0 0 0 / 0.85);
+  border: 2px solid rgb(255 255 255 / 0.9);
+  color: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.55);
+  /* Smaller while the whole state is in view (phones), so towns do not pile up. */
+  --marker-scale: 1;
+  transform: scale(var(--marker-scale));
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) linear;
+}
+.map-canvas[data-far] .map-marker-dot {
+  --marker-scale: 0.7;
+}
+.map-marker-dot svg {
+  width: 17px;
+  height: 17px;
+}
+.map-marker:hover .map-marker-dot {
+  transform: scale(calc(var(--marker-scale) * 1.12));
+}
+.map-marker-dot[data-mine] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.55);
+}
+.map-marker-dot[data-found] {
+  opacity: 0.5;
+}
+.map-marker-dot[data-selected] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: #fff;
+  opacity: 1;
+  transform: scale(calc(var(--marker-scale) * 1.25));
+  box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 0.35), 0 4px 14px rgb(0 0 0 / 0.6);
 }

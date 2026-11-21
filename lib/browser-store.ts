@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import type { SavedSession } from "./browser-tabs";
+import { createStore } from "./local-store";
 
 /**
  * What the Browser keeps on this device (localStorage): bookmarks, history
@@ -40,57 +41,6 @@ export type PlaceInput = { kind: "search"; query: string } | { kind: "page"; url
 /** Two places are the same bookmark or visit when they point at the same thing. */
 export const placeKey = (place: { kind: "search"; query: string } | { kind: "page"; url: string }): string =>
   place.kind === "search" ? `search:${place.query.toLowerCase()}` : `page:${place.url}`;
-
-function createStore<T>(key: string, parse: (raw: unknown) => T, empty: T) {
-  const listeners = new Set<() => void>();
-  let cachedRaw: string | null | undefined;
-  let cached = empty;
-  // Used instead of storage when the browser blocks it (kept for this visit).
-  let memory: string | null | undefined;
-
-  const readRaw = (): string | null => {
-    if (memory !== undefined) return memory;
-    try {
-      return window.localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  };
-  const snapshot = (): T => {
-    const raw = readRaw();
-    if (raw !== cachedRaw) {
-      cachedRaw = raw;
-      try {
-        cached = raw ? parse(JSON.parse(raw)) : empty;
-      } catch {
-        cached = empty;
-      }
-    }
-    return cached;
-  };
-  const write = (value: T | null) => {
-    const raw = value === null ? null : JSON.stringify(value);
-    try {
-      if (raw === null) window.localStorage.removeItem(key);
-      else window.localStorage.setItem(key, raw);
-    } catch {
-      memory = raw;
-    }
-    for (const listener of listeners) listener();
-  };
-  const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === key) listener();
-    };
-    window.addEventListener("storage", onStorage);
-    return () => {
-      listeners.delete(listener);
-      window.removeEventListener("storage", onStorage);
-    };
-  };
-  return { snapshot, write, subscribe, empty };
-}
 
 const NO_PLACES: Place[] = [];
 const parsePlaces = (max: number) => (raw: unknown) =>
