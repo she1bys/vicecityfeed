@@ -6,6 +6,7 @@ export function sectionHome(pathname: string): string {
   if (SOCIAL_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
     return "/social/";
   }
+  if (pathname === "/map" || pathname.startsWith("/map/")) return "/map/";
   if (pathname === "/album" || pathname.startsWith("/album/")) return "/album/";
   if (pathname === "/browser" || pathname.startsWith("/browser/")) return "/browser/";
   return "/";
@@ -14,6 +15,7 @@ export function sectionHome(pathname: string): string {
 /** The area's name, for the logo's label ("reload Social"). */
 export function sectionName(home: string): string {
   if (home === "/social/") return "Snapmatic";
+  if (home === "/map/") return "Map";
   if (home === "/album/") return "Album";
   if (home === "/browser/") return "Browser";
   return "Articles";

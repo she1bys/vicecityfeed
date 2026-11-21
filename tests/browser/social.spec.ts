@@ -76,10 +76,10 @@ test('a post opens its thread with a reply box', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/social/');
 });
 
-test('the main nav is four rectangular tabs with an underline on the selected one', async ({ page }) => {
+test('the main nav is five rectangular tabs with an underline on the selected one', async ({ page }) => {
   await page.goto('/the-map/');
   const nav = page.getByRole('navigation', { name: 'Secondary' });
-  await expect(nav.getByRole('link')).toHaveText(['Articles', 'Snapmatic', 'Album', 'Browser']);
+  await expect(nav.getByRole('link')).toHaveText(['Articles', 'Snapmatic', 'Map', 'Album', 'Browser']);
   // Article desks (GTA VI, Vehicles, Media) count as Articles.
   await expect(nav.getByRole('link', { name: 'Articles' })).toHaveAttribute('aria-current', 'page');
   const tab = await nav.getByRole('link', { name: 'Articles' }).evaluate((el) => getComputedStyle(el).borderRadius);

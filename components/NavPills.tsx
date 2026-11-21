@@ -44,7 +44,8 @@ export function NavPills() {
   }, [pathname]);
 
   return (
-    <div ref={rowRef} className="nav-pills relative mx-auto flex w-max items-stretch gap-1 px-1 min-[360px]:px-2 sm:gap-2">
+    // Phones: the tabs share the row's width (five fit a 320px screen). Wider: each tab sizes to its label.
+    <div ref={rowRef} className="nav-pills relative mx-auto flex w-full max-w-[34rem] items-stretch px-1 sm:w-max sm:max-w-none sm:gap-2 sm:px-2">
       {NAV_ITEMS.map((item) => {
         const active = isNavActive(pathname, item.href);
         return (
@@ -54,8 +55,7 @@ export function NavPills() {
             href={item.href}
             aria-current={active ? "page" : undefined}
             data-nav-active={active ? "true" : "false"}
-            // Four tabs fit a 320px phone: slimmer side padding on small screens.
-            className={`nav-tab relative inline-flex min-h-11 shrink-0 items-center justify-center px-2.5 text-[15px] whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white min-[360px]:px-3.5 min-[400px]:px-5 sm:min-w-24 sm:px-6 ${
+            className={`nav-tab relative inline-flex min-h-11 flex-auto items-center justify-center px-1 text-[14px] whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white min-[400px]:text-[15px] sm:min-w-24 sm:flex-none sm:px-6 ${
               active ? "font-bold text-white" : "font-semibold text-white/70 hover:bg-white/[0.06] hover:text-white"
             }`}
           >

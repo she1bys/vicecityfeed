@@ -15,6 +15,7 @@ export const SITE = {
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Articles" },
   { href: "/social", label: "Snapmatic" },
+  { href: "/map", label: "Map" },
   { href: "/album", label: "Album" },
   { href: "/browser", label: "Browser" },
 ];
@@ -39,7 +40,8 @@ export const SOCIAL_LINKS: SocialLink[] = [
 export const FOOTER_SITEMAP: NavItem[] = [
   { href: "/", label: "Articles" },
   { href: "/social", label: "Snapmatic" },
-  { href: "/the-map", label: "The Map" },
+  { href: "/map", label: "Interactive Map" },
+  { href: "/the-map", label: "Map & Lore" },
   { href: "/garage-mods", label: "Garage & Mods" },
   { href: "/reviews", label: "Reviews" },
   { href: "/album", label: "The Album" },

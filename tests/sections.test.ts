@@ -14,6 +14,7 @@ test("the logo goes to the home of the current area", () => {
   assert.equal(sectionHome("/browsers"), "/");
   assert.equal(sectionName("/browser/"), "Browser");
   assert.equal(sectionName("/social/"), "Snapmatic");
+  assert.equal(sectionHome("/map/"), "/map/");
   assert.equal(sectionHome("/socialite"), "/");
   assert.equal(sectionHome("/u/lucia/"), "/social/");
   assert.equal(sectionHome("/posts/gta-6-map/"), "/");

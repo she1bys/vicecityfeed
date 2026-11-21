@@ -69,6 +69,23 @@ editor and follow the auth settings listed at the top of that file.
   `conversations`, `conversation_members` and `messages` tables, and the
   `start_conversation`, `get_inbox` and `unread_conversation_count` functions.
 
+## Map
+
+`/map` is an interactive map of Leonida, on Rockstar's official map ("Leonida
+Map & Cover Art Poster", printable version, from rockstargames.com/VI/media).
+
+- The poster is cut into tiles in `public/map/tiles/` by
+  `node scripts/make-map-tiles.mjs <Leonida_Map_Poster_Printable.jpg>`. Leaflet
+  draws them (pan, pinch, wheel, arrow keys).
+- Places named on Rockstar's map are built in (`lib/map-places.ts`). Staff
+  (moderator, editor, admin) add the rest from the page itself ("Add a place
+  for everyone"): ATMs, shops, collectibles and so on, in the categories of
+  `lib/map.ts`. Positions are fractions of the map, so they survive new tiles.
+- Members can mark places as found (Progress tracker, "Hide places I've
+  found") and keep up to 200 private pins. Filters are remembered per device.
+- Run `supabase/schema.sql` after pulling: it adds `map_locations` (everyone
+  reads, staff write), `map_found` and `map_pins` (each member only their own).
+
 ## Avatars
 
 Members pick one of the preset avatars in `public/avatars/` (listed in
@@ -118,8 +135,9 @@ Markdown supports `:::protip`, `:::spoiler`, and `:::media caption="..." accent=
 | `/social/notifications` | Likes, replies, mentions and follows |
 | `/social/messages` | Inbox (signed in) |
 | `/social/messages/[id]` | One-to-one conversation, live updates |
+| `/map` | Interactive map of Leonida (`?loc=<place>` opens on a place) |
 | `/album` | The Album |
-| `/the-map` | GTA VI map & lore |
+| `/the-map` | GTA VI map & lore (articles) |
 | `/garage-mods` | Vehicles, guns, mods |
 | `/reviews` | Reviews |
 | `/posts/[slug]` | Article (server-rendered from Supabase, refreshed every minute) |

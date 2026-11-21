@@ -169,7 +169,7 @@ test('phone: the window fits a small screen and its buttons are easy to tap', as
       .map((node) => node.getAttribute('aria-label') || node.textContent?.trim()),
   );
   expect(small).toEqual([]);
-  // All four tabs fit in the header without scrolling sideways.
+  // All five tabs fit in the header without scrolling sideways.
   const tabs = await page.getByRole('navigation', { name: 'Secondary' }).getByRole('link').evaluateAll((links) => links.map((link) => link.getBoundingClientRect().right));
   expect(Math.max(...tabs)).toBeLessThanOrEqual(360);
 });
