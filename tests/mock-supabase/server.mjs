@@ -54,6 +54,9 @@ function reset() {
     ],
     message_reactions: [],
     blocks: [],
+    map_locations: [],
+    map_found: [],
+    map_pins: [],
   };
   files = {};
 }
@@ -99,6 +102,11 @@ function feedRows(viewer) {
     });
 }
 
+// Map rules (supabase/schema.sql): categories, location keys, and who counts as staff.
+const MAP_CATEGORIES = ["town", "landmark", "nature", "atm", "gym", "club", "ammunation", "hospital", "police", "bank", "store", "jewelry", "paynspray", "modshop", "gas", "garage", "clothes", "barber", "food", "golf", "fishing", "range", "stunt", "collectible", "mission"];
+const MAP_KEY = /^(rs-[a-z0-9-]{1,60}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+const isStaff = (viewer) => Boolean(viewer && db.profiles.some((p) => p.id === viewer.id && ["moderator", "editor", "admin"].includes(p.role)));
+
 const blockedBetween = (a, b) => db.blocks.some((x) => (x.blocker_id === a && x.blocked_id === b) || (x.blocker_id === b && x.blocked_id === a));
 const conversationBlocked = (viewer, conversationId) =>
   Boolean(viewer && db.conversation_members.some((m) => m.conversation_id === conversationId && m.user_id !== viewer.id && blockedBetween(viewer.id, m.user_id)));
@@ -120,6 +128,7 @@ function tableRows(table, viewer) {
   }
   if (table === "post_reactions") return db.post_reactions.filter((r) => r.reaction !== "bookmark" || r.user_id === viewer?.id);
   if (table === "post_reports") return db.post_reports.filter((r) => r.reporter_id === viewer?.id);
+  if (table === "map_found" || table === "map_pins") return db[table].filter((r) => r.user_id === viewer?.id);
   if (table === "poll_votes") return db.poll_votes.filter((v) => v.user_id === viewer?.id);
   return db[table] ?? [];
 }
@@ -275,6 +284,12 @@ createServer(async (req, res) => {
   if (url.pathname === "/__reset") { reset(); return send(res, 200, { ok: true }); }
   if (url.pathname === "/__requests") { const out = requested; requested = []; return send(res, 200, out); }
   if (url.pathname === "/__state") return send(res, 200, db);
+  // Test helper: give a member a role (e.g. staff can add map places).
+  if (url.pathname === "/__role") {
+    const profile = db.profiles.find((p) => p.id === url.searchParams.get("id"));
+    if (profile) profile.role = url.searchParams.get("role") || "member";
+    return send(res, 200, { ok: Boolean(profile) });
+  }
   // Test helper: add `count` older messages to the seeded conversation.
   if (url.pathname === "/__seed_messages") {
     const count = Number(url.searchParams.get("count")) || 0;
@@ -459,6 +474,27 @@ createServer(async (req, res) => {
         db.profile_follows = db.profile_follows.filter(
           (f) => !((f.follower_id === row.blocker_id && f.following_id === row.blocked_id) || (f.follower_id === row.blocked_id && f.following_id === row.blocker_id)),
         );
+      } else if (table === "map_found") {
+        // Mirrors map_found's policies and key check.
+        if (row.user_id !== viewer.id) return send(res, 403, { code: "42501", message: "rls" });
+        if (!MAP_KEY.test(String(row.location_key))) return send(res, 400, { code: "23514", message: "map_found_location_key_check" });
+        if (!db.map_found.some((f) => f.user_id === viewer.id && f.location_key === row.location_key)) {
+          db.map_found.push({ ...row, created_at: new Date().toISOString() });
+        } else if (!prefer.includes("ignore-duplicates")) {
+          return send(res, 409, { code: "23505", message: "duplicate key" });
+        }
+      } else if (table === "map_pins") {
+        if (row.user_id !== viewer.id) return send(res, 403, { code: "42501", message: "rls" });
+        if (db.map_pins.filter((p) => p.user_id === viewer.id).length >= 200) return send(res, 400, { code: "23514", message: "You can keep up to 200 pins." });
+        const pin = { id: uuid(), note: "", created_at: new Date().toISOString(), ...row };
+        db.map_pins.push(pin);
+        created.push(pin);
+      } else if (table === "map_locations") {
+        if (!isStaff(viewer)) return send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
+        if (!MAP_CATEGORIES.includes(row.category)) return send(res, 400, { code: "23514", message: "map_locations_category_check" });
+        const place = { id: uuid(), description: "", created_by: viewer.id, created_at: new Date().toISOString(), ...row };
+        db.map_locations.push(place);
+        created.push(place);
       } else {
         return send(res, 403, { message: `insert into ${table} not supported` });
       }
@@ -470,9 +506,9 @@ createServer(async (req, res) => {
 
   if (req.method === "DELETE") {
     if (!viewer) return send(res, 401, { message: "JWT required" });
-    const owner = { community_posts: "author_id", post_reactions: "user_id", profile_follows: "follower_id", messages: "sender_id", message_reactions: "user_id", blocks: "blocker_id" }[table];
-    if (!owner) return send(res, 403, { message: "delete not supported" });
-    const doomed = applyFilters(db[table], url.searchParams).filter((row) => row[owner] === viewer.id);
+    const owner = { community_posts: "author_id", post_reactions: "user_id", profile_follows: "follower_id", messages: "sender_id", message_reactions: "user_id", blocks: "blocker_id", map_found: "user_id", map_pins: "user_id" }[table];
+    if (!owner && !(table === "map_locations" && isStaff(viewer))) return send(res, 403, { message: "delete not supported" });
+    const doomed = applyFilters(db[table], url.searchParams).filter((row) => !owner || row[owner] === viewer.id);
     db[table] = db[table].filter((row) => !doomed.includes(row));
     if (table === "messages") {
       // Like the database: reactions cascade, replies keep a null target, files are queued.
@@ -518,6 +554,19 @@ createServer(async (req, res) => {
       row.body = body.body;
       row.edited_at = new Date().toISOString();
     }
+    if (String(req.headers.accept || "").includes("vnd.pgrst.object")) {
+      return rows.length ? send(res, 200, rows[0]) : send(res, 406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: "The result contains 0 rows" });
+    }
+    return send(res, prefer.includes("return=representation") ? 200 : 204, prefer.includes("return=representation") ? rows : undefined);
+  }
+
+  if (req.method === "PATCH" && (table === "map_pins" || table === "map_locations")) {
+    if (!viewer) return send(res, 401, { message: "JWT required" });
+    const body = await readBody(req);
+    const allowed = table === "map_pins" ? ["title", "note", "x", "y"] : ["category", "title", "description", "x", "y"];
+    if (Object.keys(body ?? {}).some((key) => !allowed.includes(key))) return send(res, 403, { code: "42501", message: `permission denied for table ${table}` });
+    const rows = applyFilters(db[table], url.searchParams).filter((row) => (table === "map_pins" ? row.user_id === viewer.id : isStaff(viewer)));
+    for (const row of rows) Object.assign(row, body);
     if (String(req.headers.accept || "").includes("vnd.pgrst.object")) {
       return rows.length ? send(res, 200, rows[0]) : send(res, 406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: "The result contains 0 rows" });
     }

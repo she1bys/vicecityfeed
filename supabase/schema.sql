@@ -2112,3 +2112,101 @@ join public.profiles pr on pr.id = p.author_id
 where p.hidden = false
   and (auth.uid() is null or not public.is_blocked_between(auth.uid(), p.author_id));
 grant select on public.post_feed to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Map (/map): places added by staff, what each member has found, and
+-- members' own pins. Official places from Rockstar's map live in the site's
+-- code (lib/map-places.ts), keyed "rs-<slug>". Positions are fractions of the
+-- map (0-1 from the left and from the top). Categories match lib/map.ts.
+-- ---------------------------------------------------------------------------
+create table if not exists public.map_locations (
+  id uuid primary key default gen_random_uuid(),
+  category text not null check (category in (
+    'town', 'landmark', 'nature',
+    'atm', 'gym', 'club', 'ammunation', 'hospital', 'police',
+    'bank', 'store', 'jewelry',
+    'paynspray', 'modshop', 'gas', 'garage',
+    'clothes', 'barber', 'food',
+    'golf', 'fishing', 'range', 'stunt',
+    'collectible', 'mission'
+  )),
+  title text not null check (char_length(title) between 1 and 80),
+  description text not null default '' check (char_length(description) <= 500),
+  x double precision not null check (x >= 0 and x <= 1),
+  y double precision not null check (y >= 0 and y <= 1),
+  created_by uuid default auth.uid() references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.map_locations enable row level security;
+drop trigger if exists map_locations_set_updated_at on public.map_locations;
+create trigger map_locations_set_updated_at before update on public.map_locations
+for each row execute procedure public.set_updated_at();
+
+drop policy if exists "Anyone can read map locations" on public.map_locations;
+create policy "Anyone can read map locations" on public.map_locations for select to anon, authenticated using (true);
+drop policy if exists "Staff add map locations" on public.map_locations;
+create policy "Staff add map locations" on public.map_locations for insert to authenticated with check (public.is_staff());
+drop policy if exists "Staff edit map locations" on public.map_locations;
+create policy "Staff edit map locations" on public.map_locations for update to authenticated using (public.is_staff()) with check (public.is_staff());
+drop policy if exists "Staff remove map locations" on public.map_locations;
+create policy "Staff remove map locations" on public.map_locations for delete to authenticated using (public.is_staff());
+grant select on public.map_locations to anon, authenticated;
+grant insert, update (category, title, description, x, y), delete on public.map_locations to authenticated;
+
+-- "Mark as found": one row per member and place (official or staff-added).
+create table if not exists public.map_found (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  location_key text not null check (
+    location_key ~ '^(rs-[a-z0-9-]{1,60}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$'
+  ),
+  created_at timestamptz not null default now(),
+  primary key (user_id, location_key)
+);
+alter table public.map_found enable row level security;
+drop policy if exists "Members read their found places" on public.map_found;
+create policy "Members read their found places" on public.map_found for select to authenticated using (user_id = auth.uid());
+drop policy if exists "Members mark places found" on public.map_found;
+create policy "Members mark places found" on public.map_found for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "Members unmark places" on public.map_found;
+create policy "Members unmark places" on public.map_found for delete to authenticated using (user_id = auth.uid());
+grant select, insert, delete on public.map_found to authenticated;
+
+-- Members' own pins: private to them, up to 200 each.
+create table if not exists public.map_pins (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 60),
+  note text not null default '' check (char_length(note) <= 280),
+  x double precision not null check (x >= 0 and x <= 1),
+  y double precision not null check (y >= 0 and y <= 1),
+  created_at timestamptz not null default now()
+);
+create index if not exists map_pins_user_idx on public.map_pins (user_id, created_at);
+alter table public.map_pins enable row level security;
+drop policy if exists "Members read their pins" on public.map_pins;
+create policy "Members read their pins" on public.map_pins for select to authenticated using (user_id = auth.uid());
+drop policy if exists "Members add pins" on public.map_pins;
+create policy "Members add pins" on public.map_pins for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "Members edit their pins" on public.map_pins;
+create policy "Members edit their pins" on public.map_pins for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "Members remove their pins" on public.map_pins;
+create policy "Members remove their pins" on public.map_pins for delete to authenticated using (user_id = auth.uid());
+grant select, insert, update (title, note, x, y), delete on public.map_pins to authenticated;
+
+create or replace function public.map_pins_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if (select count(*) from public.map_pins where user_id = new.user_id) >= 200 then
+    raise exception 'You can keep up to 200 pins.' using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists map_pins_limit on public.map_pins;
+create trigger map_pins_limit before insert on public.map_pins
+for each row execute procedure public.map_pins_limit();
