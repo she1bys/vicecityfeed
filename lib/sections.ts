@@ -13,7 +13,7 @@ export function sectionHome(pathname: string): string {
 
 /** The area's name, for the logo's label ("reload Social"). */
 export function sectionName(home: string): string {
-  if (home === "/social/") return "Social";
+  if (home === "/social/") return "Snapmatic";
   if (home === "/album/") return "Album";
   if (home === "/browser/") return "Browser";
   return "Articles";

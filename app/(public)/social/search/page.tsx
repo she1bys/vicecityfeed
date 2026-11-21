@@ -25,7 +25,7 @@ export default async function SocialSearchPage({ searchParams }: SearchPageProps
     <main id="main" className="mx-auto w-full max-w-2xl pb-10 md:border-x md:border-white/10">
       <h1 className="sr-only">Explore</h1>
       <div className="flex items-center gap-2 border-b border-white/10 px-2 py-2">
-        <Link href="/social/" aria-label="Back to Social" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/10">
+        <Link href="/social/" aria-label="Back to Snapmatic" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/10">
           <ArrowLeft aria-hidden className="size-5" />
         </Link>
         <form action="/social/search/" role="search" className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-white/15 bg-raised px-4 focus-within:border-vice-pink">

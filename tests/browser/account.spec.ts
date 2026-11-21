@@ -70,13 +70,13 @@ test('settings sidebar has Profile, Security and Social', async ({ page }) => {
   await page.goto('/settings/');
   await expect(page).toHaveURL(/\/settings\/profile\/$/);
   const nav = page.getByRole('navigation', { name: 'Account settings' });
-  await expect(nav.getByRole('link')).toHaveText(['Profile', 'Security', 'Social', 'Preferences']);
+  await expect(nav.getByRole('link')).toHaveText(['Profile', 'Security', 'Snapmatic', 'Preferences']);
   await expect(nav.getByRole('link', { name: 'Profile' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: 'Security' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Security');
   await expect(nav.getByRole('link', { name: 'Security' })).toHaveAttribute('aria-current', 'page');
-  await nav.getByRole('link', { name: 'Social' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Social');
+  await nav.getByRole('link', { name: 'Snapmatic' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Snapmatic');
 });
 
 test('profile settings show the banner, editable detail rows and delete account', async ({ page }) => {

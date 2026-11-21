@@ -130,7 +130,7 @@ export function ArticleView({
                 href={`/social/compose/?text=${encodeURIComponent(`${article.title.slice(0, 180)} ${SITE.url}/posts/${article.slug}/ #GTA6 `)}`}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-vice-pink px-4 text-xs font-bold tracking-wide text-accent-ink uppercase hover:bg-white"
               >
-                Discuss on Social
+                Discuss on Snapmatic
               </Link>
             </div>
           </div>

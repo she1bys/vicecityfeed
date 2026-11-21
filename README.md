@@ -43,17 +43,17 @@ Browser tests start the app with `VCF_UI_PREVIEW=1`, which shows demo data on
 After pulling this change, run `supabase/schema.sql` again in the Supabase SQL
 editor and follow the auth settings listed at the top of that file.
 
-## Social and messages
+## Snapmatic (community) and messages
 
 - **Articles** are published by staff from `/admin` (database policies only
   let editors and admins write articles).
-- **Social** lets any signed-in member post (280 characters), reply, like,
+- **Snapmatic** (the community, at `/social/`; `/snapmatic` redirects there) lets any signed-in member post (280 characters), reply, like,
   follow, report and delete their own posts. #hashtags, @mentions and links
   are clickable; `/social/?tag=<tag>` lists a hashtag. Desktop has a sidebar
   with trending hashtags (`trending_hashtags()`), who to follow and the latest
   articles; phones get trending chips and a who-to-follow carousel. Staff can hide posts. Spam guard:
   5 posts and 30 messages per minute per member.
-- Social pages have an X-style left menu (Home, Explore, Notifications,
+- Snapmatic pages have an X-style left menu (Home, Explore, Notifications,
   Follow, Chat, Bookmarks, Profile, More, Post) from tablet width up; phones
   use the bottom tab bar. Posts have bookmark and share buttons, a daily
   question card, top creators, and a live "new posts" button (Realtime).
@@ -108,7 +108,7 @@ Markdown supports `:::protip`, `:::spoiler`, and `:::media caption="..." accent=
 | --- | --- |
 | `/` | Articles (staff stories, editorial home) |
 | `/feed` | Articles (same desk) |
-| `/social` | Social: member posts, For you / Following |
+| `/social` | Snapmatic: member posts, For you / Following |
 | `/social/post/[id]` | A post and its replies |
 | `/social/compose` | Full-screen composer (phones) |
 | `/social/search` | Explore: search posts and people, trending, who to follow |

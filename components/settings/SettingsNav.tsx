@@ -7,7 +7,7 @@ import { useActivePath } from "@/lib/pending-nav";
 const ITEMS = [
   { href: "/settings/profile/", label: "Profile", Icon: UserRound },
   { href: "/settings/security/", label: "Security", Icon: ShieldCheck },
-  { href: "/settings/social/", label: "Social", Icon: UsersRound },
+  { href: "/settings/social/", label: "Snapmatic", Icon: UsersRound },
   { href: "/settings/preferences/", label: "Preferences", Icon: Palette },
 ];
 

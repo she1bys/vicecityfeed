@@ -16,7 +16,7 @@ export default async function ComposePage({ searchParams }: ComposePageProps) {
   if (!(await getCurrentUser())) redirect("/login/?next=/social/compose/");
   const params = await searchParams;
   const tag = params.tag?.toLowerCase();
-  // Prefill from "Answer" (question of the day) or "Discuss on Social" on articles.
+  // Prefill from "Answer" (question of the day) or "Discuss on Snapmatic" on articles.
   const prefill = typeof params.text === "string" ? params.text.slice(0, POST_MAX_LENGTH) : "";
   return (
     <main id="main" className="mx-auto w-full max-w-2xl px-3 pt-3 pb-10">

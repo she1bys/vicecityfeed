@@ -80,7 +80,7 @@ export function SocialNav() {
     "group flex min-h-12 w-full items-center justify-center gap-4 rounded-full px-3 text-xl transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white xl:justify-start xl:pr-6";
 
   return (
-    <nav aria-label="Social" className="social-nav sticky hidden shrink-0 flex-col self-start pt-4 pb-4 md:flex md:w-[4.5rem] xl:w-64">
+    <nav aria-label="Snapmatic"className="social-nav sticky hidden shrink-0 flex-col self-start pt-4 pb-4 md:flex md:w-[4.5rem] xl:w-64">
       <ul className="space-y-0.5">
         {items.map(({ href, label, Icon, match, badge, auth }) => {
           const active = match(pathname);

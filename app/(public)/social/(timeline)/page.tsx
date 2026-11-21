@@ -36,10 +36,10 @@ export async function generateMetadata({ searchParams }: SocialPageProps): Promi
   const { tag } = await searchParams;
   const clean = tag?.toLowerCase();
   if (clean && HASHTAG_PATTERN.test(clean)) {
-    return { title: `#${clean} on Social`, alternates: { canonical: `/social/?tag=${clean}` } };
+    return { title: `#${clean} on Snapmatic`, alternates: { canonical: `/social/?tag=${clean}` } };
   }
   return {
-    title: "Social",
+    title: "Snapmatic",
     description: "Posts from the Vice City Feed community about GTA VI.",
     alternates: { canonical: "/social/" },
   };
@@ -139,7 +139,7 @@ export default async function SocialPage({ searchParams }: SocialPageProps) {
         ) : null}
       </main>
 
-      <aside aria-label="Social sidebar" className="hidden w-80 shrink-0 pt-4 pb-10 lg:block">
+      <aside aria-label="Snapmatic sidebar" className="hidden w-80 shrink-0 pt-4 pb-10 lg:block">
         <div className="space-y-4">
           <Suspense fallback={<SidebarSkeleton />}>
             <TimelineSidebar viewerId={user?.id ?? null} question={question} />

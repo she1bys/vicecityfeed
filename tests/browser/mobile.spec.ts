@@ -39,9 +39,9 @@ test.describe('iPhone navigation', () => {
     await expect(page.getByRole('searchbox', { name: 'Search Vice City Feed' })).toBeFocused();
     await page.keyboard.press('Escape');
 
-    await tabs.getByRole('link', { name: 'Social' }).click();
+    await tabs.getByRole('link', { name: 'Snapmatic' }).click();
     await expect(page).toHaveURL(/\/social\/$/, { timeout: 20_000 });
-    await expect(tabs.getByRole('link', { name: 'Social' })).toHaveAttribute('aria-current', 'page');
+    await expect(tabs.getByRole('link', { name: 'Snapmatic' })).toHaveAttribute('aria-current', 'page');
     await expect(tabs.getByRole('link', { name: 'Messages' })).toHaveAttribute('href', '/login/?next=/social/messages/');
     await expect(tabs.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login/');
   });

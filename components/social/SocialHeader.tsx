@@ -19,7 +19,7 @@ export function SocialHeader({ feed, signedIn, memberCount, tag }: SocialHeaderP
   if (tag) {
     return (
       <div className="flex items-center gap-3 border-b border-white/10 px-2 py-2">
-        <Link href="/social/" aria-label="Back to Social" className="inline-flex size-11 items-center justify-center rounded-full text-white hover:bg-white/10">
+        <Link href="/social/" aria-label="Back to Snapmatic" className="inline-flex size-11 items-center justify-center rounded-full text-white hover:bg-white/10">
           <ArrowLeft aria-hidden className="size-5" />
         </Link>
         <div className="min-w-0">
@@ -43,9 +43,9 @@ export function SocialHeader({ feed, signedIn, memberCount, tag }: SocialHeaderP
     <div className="border-b border-white/10">
       <div className="social-hero relative overflow-hidden px-4 pt-6 pb-5 sm:px-5">
         <div className="flex items-start justify-between gap-3">
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-white md:text-4xl">Social</h1>
+          <h1 className="font-display text-3xl font-extrabold tracking-tight text-white md:text-4xl">Snapmatic</h1>
           <div className="-mt-1 -mr-2 flex items-center">
-            <Link href="/social/search/" aria-label="Search Social" className={iconButton}>
+            <Link href="/social/search/" aria-label="Search Snapmatic" className={iconButton}>
               <Search aria-hidden className="size-[18px]" />
             </Link>
             {signedIn ? (

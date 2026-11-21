@@ -340,11 +340,11 @@ test('Phone tab bar highlights only Messages on the messages page', async ({ pag
   await open(page, '/social/messages/');
   await expect(bar.locator('[aria-current="page"]')).toHaveCount(1);
   await expect(bar.getByRole('link', { name: 'Messages' })).toHaveAttribute('aria-current', 'page');
-  await expect(bar.getByRole('link', { name: 'Social' })).not.toHaveAttribute('aria-current', 'page');
+  await expect(bar.getByRole('link', { name: 'Snapmatic' })).not.toHaveAttribute('aria-current', 'page');
 
   await open(page, '/social/');
   await expect(bar.locator('[aria-current="page"]')).toHaveCount(1);
-  await expect(bar.getByRole('link', { name: 'Social' })).toHaveAttribute('aria-current', 'page');
+  await expect(bar.getByRole('link', { name: 'Snapmatic' })).toHaveAttribute('aria-current', 'page');
 });
 
 test.describe('reordering photos in a new post', () => {

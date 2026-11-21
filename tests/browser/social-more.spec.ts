@@ -32,7 +32,7 @@ test('posts have bookmark and share buttons at the bottom right', async ({ page 
 test('left Social menu: labels on wide screens, icons on tablets, hidden on phones', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/social/');
-  const nav = page.getByRole('navigation', { name: 'Social', exact: true });
+  const nav = page.getByRole('navigation', { name: 'Snapmatic', exact: true });
   await expect(nav).toBeVisible(slow);
   for (const label of ['Home', 'Explore', 'Notifications', 'Follow', 'Chat', 'Bookmarks', 'Profile']) {
     await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible();
@@ -67,7 +67,7 @@ test('Explore shows trending and people; Follow lists suggestions', async ({ pag
 test('question of the day opens the composer for members', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/social/');
-  const card = page.getByRole('complementary', { name: 'Social sidebar' }).getByRole('region', { name: 'Question of the day' });
+  const card = page.getByRole('complementary', { name: 'Snapmatic sidebar' }).getByRole('region', { name: 'Question of the day' });
   await expect(card).toBeVisible(slow);
   await expect(card.getByRole('link', { name: 'Answer' }).first()).toHaveAttribute('href', /\/social\/compose\/\?text=.*QOTD/);
 });
@@ -83,9 +83,9 @@ test('Social spacing: nothing hides under the header and columns line up', async
   for (const [width, height] of [[1468, 909], [1024, 800], [820, 1000], [393, 852]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/social/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Social', slow);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Snapmatic', slow);
     if (width >= 1024) {
-      await expect(page.getByRole('complementary', { name: 'Social sidebar' }).getByRole('heading', { name: 'Question of the day' })).toBeVisible(slow);
+      await expect(page.getByRole('complementary', { name: 'Snapmatic sidebar' }).getByRole('heading', { name: 'Question of the day' })).toBeVisible(slow);
     }
     const m = await page.evaluate(() => {
       const box = (s: string) => document.querySelector(s)?.getBoundingClientRect();
@@ -96,8 +96,8 @@ test('Social spacing: nothing hides under the header and columns line up', async
         title: box('.social-hero h1')!.top,
         nav: box('.social-nav a')?.top ?? null,
         navShown: getComputedStyle(document.querySelector('.social-nav')!).display !== 'none',
-        aside: box('aside[aria-label="Social sidebar"] section')?.top ?? null,
-        asideShown: (box('aside[aria-label="Social sidebar"]')?.width ?? 0) > 0,
+        aside: box('aside[aria-label="Snapmatic sidebar"] section')?.top ?? null,
+        asideShown: (box('aside[aria-label="Snapmatic sidebar"]')?.width ?? 0) > 0,
       };
     });
     expect(Math.abs(m.header - m.spacer), `spacer at ${width}`).toBeLessThan(1.5);
@@ -112,7 +112,7 @@ test('the Social menu never moves while the page scrolls, and stays fully in vie
   await page.goto('/social/');
   await expect(page.locator('.social-nav')).toBeVisible(slow);
   await expect(page.getByRole('article').first()).toBeVisible(slow);
-  await expect(page.getByRole('complementary', { name: 'Social sidebar' }).getByRole('heading', { name: 'Who to follow' })).toBeVisible(slow);
+  await expect(page.getByRole('complementary', { name: 'Snapmatic sidebar' }).getByRole('heading', { name: 'Who to follow' })).toBeVisible(slow);
   // Simulate a long timeline (the demo has only two posts), once the page has settled.
   await expect(page.locator('html[data-ready="true"]')).toBeAttached(slow);
   await expect

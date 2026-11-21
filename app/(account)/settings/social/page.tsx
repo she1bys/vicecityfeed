@@ -15,7 +15,7 @@ import { getSettingsAccount } from "@/lib/settings-account";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Social settings",
+  title: "Snapmatic settings",
   robots: { index: false, follow: false },
 };
 
@@ -60,7 +60,7 @@ export default async function SocialSettingsPage() {
     <>
       {account.preview ? <PreviewNotice /> : null}
       <header>
-        <h1 className="font-display text-2xl font-extrabold tracking-tight text-white md:text-4xl">Social</h1>
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-white md:text-4xl">Snapmatic</h1>
         <p className="mt-1 text-sm text-white/75 md:mt-2 md:text-base md:text-white/85">Your public profile and the people you are connected with.</p>
       </header>
 

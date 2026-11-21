@@ -60,6 +60,8 @@ const nextConfig: NextConfig = {
       { source: "/notifications", destination: "/social/notifications/", permanent: true },
       { source: "/messages", destination: "/social/messages/", permanent: true },
       { source: "/messages/:id", destination: "/social/messages/:id/", permanent: true },
+      // Social is called Snapmatic; its pages stay at /social/ so shared links keep working.
+      { source: "/snapmatic", destination: "/social/", permanent: false },
     ];
   },
   reactStrictMode: true,

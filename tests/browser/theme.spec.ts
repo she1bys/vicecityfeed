@@ -17,7 +17,7 @@ test('choosing a theme applies instantly, persists, and has no first-paint flash
   await page.goto('/settings/preferences/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Preferences');
   const nav = page.getByRole('navigation', { name: 'Account settings' });
-  await expect(nav.getByRole('link')).toHaveText(['Profile', 'Security', 'Social', 'Preferences']);
+  await expect(nav.getByRole('link')).toHaveText(['Profile', 'Security', 'Snapmatic', 'Preferences']);
   await expect(page.getByRole('radio', { name: /Overcast Grey/ })).toBeChecked();
 
   await page.getByText('Vice City Pink').click();

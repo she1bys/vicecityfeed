@@ -8,10 +8,10 @@ test('the nav has Articles and Social sections', async ({ page }) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Secondary' });
   await expect(nav.getByRole('link', { name: 'Articles' })).toHaveAttribute('aria-current', 'page');
-  await nav.getByRole('link', { name: 'Social' }).click();
+  await nav.getByRole('link', { name: 'Snapmatic' }).click();
   await expect(page).toHaveURL(/\/social\/$/, slow);
-  await expect(nav.getByRole('link', { name: 'Social' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Social', slow);
+  await expect(nav.getByRole('link', { name: 'Snapmatic' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Snapmatic', slow);
 });
 
 test('signed-out visitors can read Social and are invited to join', async ({ page }) => {
@@ -43,9 +43,9 @@ test('phones: tab bar has Articles, Social, Search, Messages and Account', async
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/social/');
   const tabs = page.getByRole('navigation', { name: 'Primary' });
-  await expect(tabs.getByRole('link')).toHaveText(['Articles', 'Social', 'Messages', 'Sign in']);
+  await expect(tabs.getByRole('link')).toHaveText(['Articles', 'Snapmatic', 'Messages', 'Sign in']);
   await expect(tabs.getByRole('button', { name: 'Search' })).toBeVisible();
-  await expect(tabs.getByRole('link', { name: 'Social' })).toHaveAttribute('aria-current', 'page');
+  await expect(tabs.getByRole('link', { name: 'Snapmatic' })).toHaveAttribute('aria-current', 'page');
   // Saved stories moved into the menu on phones.
   await page.getByRole('button', { name: 'Open menu' }).click();
   await expect(page.getByRole('menuitem', { name: 'Saved stories' })).toBeVisible();
@@ -79,7 +79,7 @@ test('a post opens its thread with a reply box', async ({ page }) => {
 test('the main nav is four rectangular tabs with an underline on the selected one', async ({ page }) => {
   await page.goto('/the-map/');
   const nav = page.getByRole('navigation', { name: 'Secondary' });
-  await expect(nav.getByRole('link')).toHaveText(['Articles', 'Social', 'Album', 'Browser']);
+  await expect(nav.getByRole('link')).toHaveText(['Articles', 'Snapmatic', 'Album', 'Browser']);
   // Article desks (GTA VI, Vehicles, Media) count as Articles.
   await expect(nav.getByRole('link', { name: 'Articles' })).toHaveAttribute('aria-current', 'page');
   const tab = await nav.getByRole('link', { name: 'Articles' }).evaluate((el) => getComputedStyle(el).borderRadius);
@@ -109,7 +109,7 @@ test('header buttons: faint ring at rest, stronger ring on hover', async ({ page
 test('Social: sidebar on desktop, hashtag and mention links, hashtag view', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/social/');
-  const sidebar = page.getByRole('complementary', { name: 'Social sidebar' });
+  const sidebar = page.getByRole('complementary', { name: 'Snapmatic sidebar' });
   await expect(sidebar.getByRole('heading', { name: 'Trending in Leonida' })).toBeVisible(slow);
   await expect(sidebar.getByRole('heading', { name: 'Who to follow' })).toBeVisible();
   await expect(sidebar.getByRole('link', { name: /#gta6/ })).toHaveAttribute('href', '/social/?tag=gta6');
@@ -119,7 +119,7 @@ test('Social: sidebar on desktop, hashtag and mention links, hashtag view', asyn
   await post.getByRole('link', { name: '#Trailer3' }).click();
   await expect(page).toHaveURL(/\/social\/\?tag=trailer3$/, slow);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('trailer3', slow);
-  await expect(page.getByRole('link', { name: 'Back to Social' })).toHaveAttribute('href', '/social/');
+  await expect(page.getByRole('link', { name: 'Back to Snapmatic' })).toHaveAttribute('href', '/social/');
 });
 
 test('Social on phones: trending chips and who to follow cards', async ({ page }) => {
@@ -127,7 +127,7 @@ test('Social on phones: trending chips and who to follow cards', async ({ page }
   await page.goto('/social/');
   await expect(page.getByRole('navigation', { name: 'Trending hashtags' }).getByRole('link').first()).toHaveText('#gta6', slow);
   await expect(page.getByRole('heading', { name: 'Who to follow' })).toBeVisible();
-  await expect(page.getByRole('complementary', { name: 'Social sidebar' })).toBeHidden();
+  await expect(page.getByRole('complementary', { name: 'Snapmatic sidebar' })).toBeHidden();
 });
 
 test('notifications and chat live under /social, old addresses redirect', async ({ request, page }) => {
@@ -138,7 +138,7 @@ test('notifications and chat live under /social, old addresses redirect', async 
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/social/');
-  const nav = page.getByRole('navigation', { name: 'Social', exact: true });
+  const nav = page.getByRole('navigation', { name: 'Snapmatic', exact: true });
   await expect(nav.getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', /social(%2F|\/)notifications/, slow);
   await expect(nav.getByRole('link', { name: 'Chat' })).toHaveAttribute('href', /social(%2F|\/)messages/);
 });

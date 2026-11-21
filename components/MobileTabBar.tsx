@@ -66,7 +66,7 @@ export function MobileTabBar() {
           <li>
             <Link {...preloadOnIntent} href="/social/" aria-current={socialActive ? "page" : undefined} className={`${itemClass} ${tone(socialActive)}`}>
               <UsersRound aria-hidden className="size-6" strokeWidth={socialActive ? 2.4 : 1.8} />
-              Social
+              Snapmatic
             </Link>
           </li>
           <li>
