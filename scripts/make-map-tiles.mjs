@@ -36,7 +36,10 @@ for (let z = 0; z <= MAX_ZOOM; z += 1) {
   const scale = 2 ** (z - MAX_ZOOM);
   const width = Math.max(1, Math.round(CROP.width * scale));
   const height = Math.max(1, Math.round(CROP.height * scale));
-  const level = await sharp(map, { limitInputPixels: false }).resize(width, height).raw().toBuffer({ resolveWithObject: true });
+  // Smaller levels get a light sharpen, so text and roads stay crisp after shrinking.
+  let resized = sharp(map, { limitInputPixels: false }).resize(width, height, { kernel: "lanczos3" });
+  if (z < MAX_ZOOM) resized = resized.sharpen({ sigma: 0.6 });
+  const level = await resized.raw().toBuffer({ resolveWithObject: true });
   const columns = Math.ceil(width / TILE);
   const rows = Math.ceil(height / TILE);
   for (let x = 0; x < columns; x += 1) {
@@ -51,7 +54,8 @@ for (let z = 0; z <= MAX_ZOOM; z += 1) {
         .extract({ left, top, width: w, height: h })
         .ensureAlpha()
         .extend({ right: TILE - w, bottom: TILE - h, background: { r: 0, g: 0, b: 0, alpha: 0 } })
-        .webp({ quality: 72, effort: 5 })
+        // High quality and full colour detail: the map is mostly small text and thin lines.
+        .webp({ quality: 88, smartSubsample: true, effort: 6 })
         .toFile(path.join(tilesDir, String(z), String(x), `${y}.webp`));
       count += 1;
     }

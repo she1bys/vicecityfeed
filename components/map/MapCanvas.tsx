@@ -82,7 +82,8 @@ export function MapCanvas({ markers, iconHtml, placing, start, onSelect, onPlace
       const map = L.map(element, {
         crs: L.CRS.Simple,
         minZoom: 0,
-        maxZoom: MAP_NATIVE_ZOOM + 2,
+        // One step past the poster's full size; further would only stretch it.
+        maxZoom: MAP_NATIVE_ZOOM + 1,
         zoomSnap: 0.25,
         zoomDelta: 0.5,
         wheelPxPerZoomLevel: 100,
@@ -93,13 +94,17 @@ export function MapCanvas({ markers, iconHtml, placing, start, onSelect, onPlace
       });
       const toLatLng = (x: number, y: number) => map.unproject([x * MAP_IMAGE.width, y * MAP_IMAGE.height], MAP_NATIVE_ZOOM);
       const bounds = L.latLngBounds(toLatLng(0, 1), toLatLng(1, 0));
+      // High-density screens (phones, Retina): each tile is drawn at half its size, from the next
+      // zoom level up, so there are two or three real pixels per screen point instead of a stretched image.
+      const sharpScreen = window.devicePixelRatio >= 1.5;
       L.tileLayer(MAP_TILE_URL, {
-        tileSize: MAP_TILE_SIZE,
+        tileSize: sharpScreen ? MAP_TILE_SIZE / 2 : MAP_TILE_SIZE,
+        zoomOffset: sharpScreen ? 1 : 0,
         noWrap: true,
         bounds,
         minNativeZoom: 0,
-        maxNativeZoom: MAP_NATIVE_ZOOM,
-        maxZoom: MAP_NATIVE_ZOOM + 2,
+        maxNativeZoom: sharpScreen ? MAP_NATIVE_ZOOM - 1 : MAP_NATIVE_ZOOM,
+        maxZoom: MAP_NATIVE_ZOOM + 1,
         keepBuffer: 4,
       }).addTo(map);
       map.setMaxBounds(bounds.pad(0.2));
