@@ -162,3 +162,110 @@ test('staff add places for everyone (members cannot); everyone then sees them', 
   await marker(page, 'Vice City').click();
   await expect(card(page).getByRole('button', { name: 'Edit' })).toHaveCount(0);
 });
+
+type Suggestion = { id: string; user_id: string; category: string; title: string; description: string; status: string; location_id: string | null; reviewed_by: string | null };
+const suggestionsOf = async (page: Page) => ((await state(page)) as State & { map_suggestions: Suggestion[] }).map_suggestions;
+
+/** Suggest a place from the panel's "Missing an ATM or shop?" box, at the middle of the view. */
+async function suggest(page: Page, category: string, name: string, note = '') {
+  await page.getByRole('complementary', { name: 'Map search and filters' }).getByRole('button', { name: 'Suggest a place' }).click();
+  await expect(page.getByText('Tap the map where the place is')).toBeVisible();
+  await page.getByRole('button', { name: 'Use the middle' }).click();
+  await expect(editor(page).getByRole('heading', { name: 'Suggest a place' })).toBeVisible();
+  await editor(page).getByLabel('Category').selectOption(category);
+  await editor(page).getByLabel('Name').fill(name);
+  if (note) await editor(page).getByLabel(/Description/).fill(note);
+  await editor(page).getByRole('button', { name: 'Send suggestion' }).click();
+  await expect(page.getByText('Thanks! The team will check it')).toBeVisible();
+}
+
+test('members suggest places (ATMs, shops); it waits for review, only they see it, and they can withdraw it', async ({ page, browser }) => {
+  await openMap(page);
+  await suggest(page, 'atm', 'ATM outside Fleeca', 'By the front door');
+  await expect(card(page).getByRole('heading', { name: 'ATM outside Fleeca' })).toBeVisible();
+  await expect(card(page)).toContainText('Your suggestion is waiting for the team to check it.');
+  const [saved] = await suggestionsOf(page);
+  expect(saved).toMatchObject({ user_id: USERS.shelbys.id, category: 'atm', title: 'ATM outside Fleeca', description: 'By the front door', status: 'pending' });
+  // Not a place for everyone yet.
+  expect((await state(page)).map_locations).toEqual([]);
+
+  // Kept after a reload, in "Your suggestions" and as a dashed marker.
+  await openMap(page);
+  const panel = page.getByRole('complementary', { name: 'Map search and filters' });
+  await expect(panel.locator('[data-suggestions]')).toContainText('Your suggestions');
+  await expect(marker(page, 'Suggestion: ATM outside Fleeca')).toBeVisible();
+  expect(await marker(page, 'Suggestion: ATM outside Fleeca').locator('.map-marker-dot').getAttribute('data-pending')).toBe('');
+
+  // Another member does not see it.
+  const other = await browser.newContext();
+  await signIn(other, 'lucia');
+  const lucia = await other.newPage();
+  await lucia.setViewportSize({ width: 1440, height: 900 });
+  await openMap(lucia);
+  await expect(lucia.locator('.map-marker[aria-label^="Suggestion"]')).toHaveCount(0);
+  await other.close();
+
+  await panel.getByRole('button', { name: /ATM outside Fleeca/ }).click();
+  await card(page).getByRole('button', { name: 'Withdraw' }).click();
+  await card(page).getByRole('button', { name: 'Press again to withdraw' }).click();
+  await expect(page.getByText('Suggestion withdrawn')).toBeVisible();
+  await expect.poll(() => suggestionsOf(page)).toEqual([]);
+});
+
+test('staff review suggestions: approve adds the place for everyone, edit first, or reject', async ({ page, browser }) => {
+  // Lucia suggests three places.
+  const other = await browser.newContext();
+  await signIn(other, 'lucia');
+  const lucia = await other.newPage();
+  await lucia.setViewportSize({ width: 1440, height: 900 });
+  await openMap(lucia);
+  await suggest(lucia, 'gas', 'Xero gas station');
+  await suggest(lucia, 'clothes', 'Binco');
+  await suggest(lucia, 'store', 'Not a real store');
+
+  await page.request.post(`${MOCK}/__role?id=${USERS.shelbys.id}&role=admin`);
+  await openMap(page);
+  const panel = page.getByRole('complementary', { name: 'Map search and filters' });
+  const list = panel.locator('[data-suggestions]');
+  await expect(list).toContainText('Suggestions to review');
+  await expect(list).toContainText('@lucia');
+
+  // Approve as is.
+  await list.getByRole('button', { name: /Xero gas station/ }).click();
+  await expect(card(page)).toContainText('suggested by @lucia');
+  await card(page).getByRole('button', { name: 'Approve' }).click();
+  await expect(page.getByText('Approved and added to the map')).toBeVisible();
+  await expect(card(page).getByRole('heading', { name: 'Xero gas station' })).toBeVisible();
+  await expect(card(page)).toContainText('Added by the Vice City Feed team.');
+
+  // Edit first, then approve.
+  await list.getByRole('button', { name: /Binco/ }).click();
+  await card(page).getByRole('button', { name: 'Edit first' }).click();
+  await expect(editor(page).getByRole('heading', { name: 'Check this suggestion' })).toBeVisible();
+  await editor(page).getByLabel('Name').fill('Binco, Little Cuba');
+  await editor(page).getByRole('button', { name: 'Approve and add' }).click();
+  await expect(card(page).getByRole('heading', { name: 'Binco, Little Cuba' })).toBeVisible();
+
+  // Reject.
+  await list.getByRole('button', { name: /Not a real store/ }).click();
+  await card(page).getByRole('button', { name: 'Reject' }).click();
+  await expect(page.getByText('Suggestion rejected')).toBeVisible();
+  await expect(panel.locator('[data-suggestions]')).toHaveCount(0);
+
+  const places = (await state(page)).map_locations.map((place) => [place.category, place.title]);
+  expect(places.sort()).toEqual([['clothes', 'Binco, Little Cuba'], ['gas', 'Xero gas station']]);
+  const reviewed = await suggestionsOf(page);
+  expect(reviewed.map((item) => [item.title, item.status, item.reviewed_by]).sort()).toEqual([
+    ['Binco', 'approved', USERS.shelbys.id],
+    ['Not a real store', 'rejected', USERS.shelbys.id],
+    ['Xero gas station', 'approved', USERS.shelbys.id],
+  ]);
+  expect(reviewed.filter((item) => item.status === 'approved').every((item) => item.location_id)).toBe(true);
+
+  // Lucia now sees the approved places, and her suggestions are gone from her list.
+  await openMap(lucia);
+  await expect(marker(lucia, 'Xero gas station')).toBeVisible();
+  await expect(marker(lucia, 'Binco, Little Cuba')).toBeVisible();
+  await expect(lucia.locator('.map-marker[aria-label^="Suggestion"]')).toHaveCount(0);
+  await other.close();
+});

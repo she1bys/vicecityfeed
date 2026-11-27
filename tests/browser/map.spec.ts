@@ -121,6 +121,10 @@ test('signed out: Add a pin asks you to sign in; the panel can be folded away', 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: 'Sign in to add pins' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add a place for everyone' })).toHaveCount(0);
+  // Suggesting a place also needs an account.
+  await page.getByRole('button', { name: 'Suggest a place' }).first().click();
+  await expect(page.getByRole('region', { name: 'Sign in to suggest places' })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   const fold = page.getByRole('button', { name: 'Hide the panel' });
   await fold.click();

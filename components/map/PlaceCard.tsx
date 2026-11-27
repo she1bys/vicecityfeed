@@ -2,8 +2,8 @@
 
 import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Check, Link as LinkIcon, Pencil, Trash2, X } from "lucide-react";
-import { categoryLabel, MAP_GROUPS, type CategoryId, type MapLocation, type MapPin } from "@/lib/map";
+import { Check, Clock, Link as LinkIcon, Pencil, Trash2, X } from "lucide-react";
+import { categoryLabel, MAP_GROUPS, type CategoryId, type MapLocation, type MapPin, type MapSuggestion } from "@/lib/map";
 import { CategoryIcon } from "@/components/map/CategoryIcon";
 
 const card = "pointer-events-auto w-full max-w-sm rounded-2xl border border-white/12 bg-black/90 p-4 shadow-[0_18px_50px_rgb(0_0_0/0.6)] backdrop-blur-md";
@@ -116,9 +116,12 @@ export function PlaceCard({
 }
 
 export type Draft = {
-  kind: "pin" | "location";
+  /** A private pin, a place for everyone (staff), or a member's suggestion. */
+  kind: "pin" | "location" | "suggestion";
   /** Set when changing an existing pin or place. */
   id?: string;
+  /** Staff approving a suggestion with corrections. */
+  suggestionId?: string;
   category: CategoryId;
   title: string;
   text: string;
@@ -145,7 +148,18 @@ export function PlaceEditor({
   const [text, setText] = useState(draft.text);
   const [category, setCategory] = useState<CategoryId>(draft.category);
   const isPin = draft.kind === "pin";
-  const heading = draft.id ? (isPin ? "Edit your pin" : "Edit this place") : isPin ? "New pin" : "New place for everyone";
+  const heading = draft.suggestionId
+    ? "Check this suggestion"
+    : draft.kind === "suggestion"
+      ? "Suggest a place"
+      : draft.id
+        ? isPin
+          ? "Edit your pin"
+          : "Edit this place"
+        : isPin
+          ? "New pin"
+          : "New place for everyone";
+  const submitLabel = draft.suggestionId ? "Approve and add" : draft.kind === "suggestion" ? "Send suggestion" : "Save";
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -190,7 +204,7 @@ export function PlaceEditor({
           required
           autoFocus
           autoComplete="off"
-          placeholder={isPin ? "e.g. Stash spot" : "e.g. Fleeca Bank, Downtown"}
+          placeholder={isPin ? "e.g. Stash spot" : "e.g. ATM outside Fleeca, Downtown"}
           className={field}
         />
       </label>
@@ -205,6 +219,9 @@ export function PlaceEditor({
           className={`${field} resize-none`}
         />
       </label>
+      {draft.kind === "suggestion" ? (
+        <p className="mt-3 text-xs leading-relaxed text-white/65">The Vice City Feed team checks suggestions before they show on everyone&rsquo;s map.</p>
+      ) : null}
       {error ? (
         <p role="alert" className="mt-3 text-sm font-semibold text-[#ff8a8a]">
           {error}
@@ -216,7 +233,7 @@ export function PlaceEditor({
           disabled={saving}
           className="tap-press inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-vice-pink px-5 text-sm font-bold text-accent-ink hover:bg-white hover:text-black disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
-          {saving ? "Saving…" : "Save"}
+          {saving ? "Saving…" : submitLabel}
         </button>
         <button type="button" onClick={onCancel} className={`${actionButton} flex-1`}>
           Cancel
@@ -227,19 +244,23 @@ export function PlaceEditor({
 }
 
 /** Shown when a signed-out visitor tries to add a pin. */
-export function SignInCard({ onClose }: { onClose: () => void }) {
+export function SignInCard({ reason, onClose }: { reason: "pin" | "suggest"; onClose: () => void }) {
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className={card}>
       <div className="flex items-start justify-between gap-3">
         <h2 id={headingId} className="font-display text-xl font-extrabold text-white">
-          Sign in to add pins
+          {reason === "pin" ? "Sign in to add pins" : "Sign in to suggest places"}
         </h2>
         <button type="button" aria-label="Close" onClick={onClose} className={closeButton}>
           <X aria-hidden className="size-5" />
         </button>
       </div>
-      <p className="mt-2 text-[15px] leading-relaxed text-white/80">Your pins and the places you&rsquo;ve found are saved to your account, on every device.</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-white/80">
+        {reason === "pin"
+          ? "Your pins and the places you’ve found are saved to your account, on every device."
+          : "Know where an ATM, shop or anything else is? Sign in to suggest it for the map."}
+      </p>
       <div className="mt-4 flex gap-2">
         <Link href="/login/?next=/map/" className="tap-press inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-vice-pink px-4 text-sm font-bold text-accent-ink hover:bg-white hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
           Sign in
@@ -247,6 +268,91 @@ export function SignInCard({ onClose }: { onClose: () => void }) {
         <Link href="/signup/" className={`${actionButton} flex-1`}>
           Join
         </Link>
+      </div>
+    </section>
+  );
+}
+
+/** A suggested place: staff approve, edit or reject it; the member who sent it can withdraw it. */
+export function SuggestionCard({
+  suggestion,
+  staff,
+  busy,
+  onApprove,
+  onEdit,
+  onReject,
+  onWithdraw,
+  onClose,
+}: {
+  suggestion: MapSuggestion;
+  staff: boolean;
+  busy: boolean;
+  onApprove: () => void;
+  onEdit: () => void;
+  onReject: () => void;
+  onWithdraw: () => void;
+  onClose: () => void;
+}) {
+  const headingId = useId();
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <section aria-labelledby={headingId} data-place-card data-suggestion-card className={card}>
+      <div className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-dashed border-white/70 text-white">
+          <CategoryIcon id={suggestion.category} className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-bold tracking-[0.12em] text-white/70 uppercase">Suggestion · {categoryLabel(suggestion.category)}</p>
+          <h2 id={headingId} className="font-display text-xl leading-tight font-extrabold break-words text-white">
+            {suggestion.title}
+          </h2>
+        </div>
+        <button type="button" aria-label="Close" onClick={onClose} className={closeButton}>
+          <X aria-hidden className="size-5" />
+        </button>
+      </div>
+      {suggestion.description ? <p className="mt-2 text-[15px] leading-relaxed break-words text-white/80">{suggestion.description}</p> : null}
+      <p className="mt-2 flex items-center gap-1.5 text-xs text-white/65">
+        <Clock aria-hidden className="size-3.5" />
+        {suggestion.mine ? "Your suggestion is waiting for the team to check it." : `Waiting for review${suggestion.by ? ` · suggested by @${suggestion.by}` : ""}`}
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {staff ? (
+          <>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onApprove}
+              className="tap-press inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-vice-pink px-4 text-sm font-bold text-accent-ink hover:bg-white hover:text-black disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <Check aria-hidden className="size-4" />
+              Approve
+            </button>
+            <button type="button" disabled={busy} onClick={onEdit} className={actionButton}>
+              <Pencil aria-hidden className="size-4" />
+              Edit first
+            </button>
+            <button type="button" disabled={busy} onClick={onReject} className={actionButton}>
+              <X aria-hidden className="size-4" />
+              Reject
+            </button>
+          </>
+        ) : null}
+        {suggestion.mine && !staff ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (!confirming) return setConfirming(true);
+              onWithdraw();
+            }}
+            onBlur={() => setConfirming(false)}
+            className={`${actionButton} ${confirming ? "border-[#ff8a8a] text-[#ff8a8a]" : ""}`}
+          >
+            <Trash2 aria-hidden className="size-4" />
+            <span aria-live="polite">{confirming ? "Press again to withdraw" : "Withdraw"}</span>
+          </button>
+        ) : null}
       </div>
     </section>
   );

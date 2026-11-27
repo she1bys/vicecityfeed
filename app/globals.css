@@ -1938,6 +1938,11 @@ html:has(.docked-window) .header-spacer {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.55);
 }
+/* A suggestion waiting for review: dashed outline. */
+.map-marker-dot[data-pending] {
+  border-style: dashed;
+  background: rgb(0 0 0 / 0.65);
+}
 .map-marker-dot[data-found] {
   opacity: 0.5;
 }

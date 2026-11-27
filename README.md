@@ -83,8 +83,17 @@ Map & Cover Art Poster", printable version, from rockstargames.com/VI/media).
   `lib/map.ts`. Positions are fractions of the map, so they survive new tiles.
 - Members can mark places as found (Progress tracker, "Hide places I've
   found") and keep up to 200 private pins. Filters are remembered per device.
+- Members "Suggest a place" (ATMs, shops and so on): it waits, dashed, on
+  their own map until staff approve it (it becomes a place for everyone, with
+  corrections if needed), reject it, or they withdraw it. Staff see every
+  waiting suggestion under "Suggestions to review" on the Map. Up to 20
+  waiting per member.
+- No third-party location lists are imported: MapGenie's and GTABase's data
+  belong to them, and the "open" datasets checked so far either copy those
+  sites or have positions that don't match the real map.
 - Run `supabase/schema.sql` after pulling: it adds `map_locations` (everyone
-  reads, staff write), `map_found` and `map_pins` (each member only their own).
+  reads, staff write), `map_found`, `map_pins` and `map_suggestions` (each
+  member only their own; staff review suggestions).
 
 ## Avatars
 

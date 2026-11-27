@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Eye, EyeOff, Search, X } from "lucide-react";
-import { categoryLabel, MAP_GROUPS, type CategoryId, type MapLocation } from "@/lib/map";
+import { Check, Clock, Eye, EyeOff, MessageSquarePlus, Search, X } from "lucide-react";
+import { categoryLabel, MAP_GROUPS, type CategoryId, type MapLocation, type MapSuggestion } from "@/lib/map";
 import { updateMapPrefs, type MapPrefs } from "@/lib/map-prefs";
 import { CategoryIcon } from "@/components/map/CategoryIcon";
 
@@ -25,6 +25,10 @@ export function MapPanel({
   onShowAll,
   onHideAll,
   onToggle,
+  suggestions,
+  staff,
+  onPickSuggestion,
+  onSuggest,
   children,
 }: {
   /** Prefix for element ids (the panel is drawn once for wide screens and once for phones). */
@@ -40,6 +44,12 @@ export function MapPanel({
   onShowAll: () => void;
   onHideAll: () => void;
   onToggle: (id: CategoryId | "pin") => void;
+  /** Waiting suggestions: the viewer's own, or all of them for staff. */
+  suggestions: MapSuggestion[];
+  staff: boolean;
+  onPickSuggestion: (suggestion: MapSuggestion) => void;
+  /** Start suggesting a place (or adding one, for staff). */
+  onSuggest: () => void;
   /** Extra content under the categories (the progress card on smaller screens). */
   children?: React.ReactNode;
 }) {
@@ -118,6 +128,37 @@ export function MapPanel({
         </section>
       ) : (
         <>
+          {suggestions.length > 0 ? (
+            <section aria-labelledby={`${id}-suggestions`} data-suggestions>
+              <h3 id={`${id}-suggestions`} className="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-white/70 uppercase">
+                {staff ? "Suggestions to review" : "Your suggestions"}
+                <span className="rounded-full bg-vice-pink px-2 py-0.5 text-[11px] tracking-normal text-accent-ink tabular-nums">{suggestions.length}</span>
+              </h3>
+              <ul className="mt-2 flex flex-col">
+                {suggestions.slice(0, 50).map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => onPickSuggestion(item)}
+                      className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-left hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-white"
+                    >
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-dashed border-white/60 text-white">
+                        <CategoryIcon id={item.category} className="size-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-semibold text-white">{item.title}</span>
+                        <span className="flex items-center gap-1 truncate text-xs text-white/60">
+                          <Clock aria-hidden className="size-3 shrink-0" />
+                          {categoryLabel(item.category)}
+                          {staff && item.by && !item.mine ? ` · @${item.by}` : " · waiting"}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {groups.map((group) => (
             <section key={group.id} aria-labelledby={`${id}-${group.id}`}>
               <h3 id={`${id}-${group.id}`} className="text-xs font-bold tracking-[0.12em] text-white/70 uppercase">
@@ -162,6 +203,22 @@ export function MapPanel({
           ) : null}
         </>
       )}
+      {!results ? (
+        <section aria-labelledby={`${id}-suggest`} className="rounded-2xl border border-dashed border-white/20 p-4">
+          <h3 id={`${id}-suggest`} className="text-sm font-bold text-white">
+            {staff ? "Add places for everyone" : "Missing an ATM or shop?"}
+          </h3>
+          <p className="mt-1 text-sm leading-relaxed text-white/70">
+            {staff
+              ? "Tap the map where a place is and pick its category. It shows for everyone at once."
+              : "Suggest it: tap the spot on the map and pick a category. The team checks it, then it shows for everyone."}
+          </p>
+          <button type="button" onClick={onSuggest} className={`${smallButton} mt-3 w-full`}>
+            <MessageSquarePlus aria-hidden className="size-4" />
+            {staff ? "Add a place" : "Suggest a place"}
+          </button>
+        </section>
+      ) : null}
       {children}
     </div>
   );

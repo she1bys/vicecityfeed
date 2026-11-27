@@ -1,18 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ChevronLeft, ChevronRight, MapPinPlus, Maximize, Minimize, Minus, Plus, SlidersHorizontal, SquarePlus, X } from "lucide-react";
-import { deleteLocation, deletePin, saveLocation, savePin, setFound } from "@/app/actions/map";
+import { ChevronLeft, ChevronRight, MapPinPlus, Maximize, MessageSquarePlus, Minimize, Minus, Plus, SlidersHorizontal, SquarePlus, X } from "lucide-react";
+import { deleteLocation, deletePin, reviewSuggestion, saveLocation, savePin, setFound, suggestPlace, withdrawSuggestion } from "@/app/actions/map";
 import { IconSprite } from "@/components/map/CategoryIcon";
 import { MapCanvas, type CanvasMarker, type MapControls } from "@/components/map/MapCanvas";
 import { MapPanel, ProgressCard, type Counts } from "@/components/map/MapPanel";
-import { PlaceCard, PlaceEditor, SignInCard, type Draft } from "@/components/map/PlaceCard";
-import { CATEGORY_IDS, matchesSearch, type CategoryId, type MapLocation, type MapPin } from "@/lib/map";
+import { PlaceCard, PlaceEditor, SignInCard, SuggestionCard, type Draft } from "@/components/map/PlaceCard";
+import { CATEGORY_IDS, matchesSearch, type CategoryId, type MapLocation, type MapPin, type MapSuggestion } from "@/lib/map";
 import { updateMapPrefs, useMapPrefs } from "@/lib/map-prefs";
 import { usePresence, usePresentValue } from "@/lib/use-presence";
 
-type Viewer = { staff: boolean; found: string[]; pins: MapPin[] } | null;
-type Selection = { kind: "location"; key: string } | { kind: "pin"; id: string } | null;
+type Viewer = { staff: boolean; found: string[]; pins: MapPin[]; suggestions: MapSuggestion[] } | null;
+type Selection = { kind: "location"; key: string } | { kind: "pin"; id: string } | { kind: "suggestion"; id: string } | null;
 
 const neverChanges = () => () => {};
 const canFullscreen = () => document.fullscreenEnabled === true;
@@ -28,7 +28,8 @@ const controlButton =
 /**
  * The Map page: Rockstar's map of Leonida with places to find, a search and
  * category filters, "Mark as found" progress and your own pins (signed in),
- * and, for staff, adding places for everyone.
+ * members suggesting places (ATMs, shops...) and staff adding and approving
+ * places for everyone.
  */
 export function MapApp({ places, viewer, focus }: { places: MapLocation[]; viewer: Viewer; focus: string | null }) {
   const signedIn = viewer !== null;
@@ -36,14 +37,16 @@ export function MapApp({ places, viewer, focus }: { places: MapLocation[]; viewe
   const prefs = useMapPrefs();
   const [locations, setLocations] = useState(places);
   const [pins, setPins] = useState<MapPin[]>(viewer?.pins ?? []);
+  const [suggestions, setSuggestions] = useState<MapSuggestion[]>(viewer?.suggestions ?? []);
+  const [reviewing, setReviewing] = useState(false);
   const [found, setFoundKeys] = useState(() => new Set(viewer?.found ?? []));
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Selection>(() => (focus && places.some((place) => place.key === focus) ? { kind: "location", key: focus } : null));
-  const [placing, setPlacing] = useState<"pin" | "location" | null>(null);
+  const [placing, setPlacing] = useState<Draft["kind"] | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
-  const [askSignIn, setAskSignIn] = useState(false);
+  const [askSignIn, setAskSignIn] = useState<"pin" | "suggest" | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeView = usePresentValue(notice);
@@ -72,6 +75,7 @@ export function MapApp({ places, viewer, focus }: { places: MapLocation[]; viewe
 
   const selectedLocation = selected?.kind === "location" ? (locations.find((place) => place.key === selected.key) ?? null) : null;
   const selectedPin = selected?.kind === "pin" ? (pins.find((pin) => pin.id === selected.id) ?? null) : null;
+  const selectedSuggestion = selected?.kind === "suggestion" ? (suggestions.find((item) => item.id === selected.id) ?? null) : null;
 
   // Shareable address for the place in front: /map/?loc=<key>.
   useEffect(() => {
@@ -107,24 +111,45 @@ export function MapApp({ places, viewer, focus }: { places: MapLocation[]; viewe
         list.push({ id: `p:${pin.id}`, icon: "pin", label: `Your pin: ${pin.title}`, x: pin.x, y: pin.y, found: false, selected: selected?.kind === "pin" && selected.id === pin.id, mine: true, detail: false });
       }
     }
-    if (draft && !draft.id) list.push({ id: "draft", icon: draft.kind === "pin" ? "pin" : draft.category, label: "New place", x: draft.x, y: draft.y, found: false, selected: true, mine: true, detail: false });
+    // Waiting suggestions: the member's own, or all of them for staff (dashed markers).
+    if (!matching) {
+      for (const item of suggestions) {
+        if (draft?.suggestionId === item.id) continue;
+        list.push({
+          id: `s:${item.id}`,
+          icon: item.category,
+          label: `Suggestion: ${item.title}`,
+          x: item.x,
+          y: item.y,
+          found: false,
+          selected: selected?.kind === "suggestion" && selected.id === item.id,
+          mine: item.mine,
+          detail: false,
+          pending: true,
+        });
+      }
+    }
+    if (draft && (!draft.id || draft.suggestionId)) {
+      list.push({ id: "draft", icon: draft.kind === "pin" ? "pin" : draft.category, label: "New place", x: draft.x, y: draft.y, found: false, selected: true, mine: true, detail: false });
+    }
     return list;
-  }, [locations, pins, found, prefs, trimmed, selected, draft]);
+  }, [locations, pins, suggestions, found, prefs, trimmed, selected, draft]);
 
   const closeOverlays = useCallback(() => {
     setSelected(null);
     setDraft(null);
     setPlacing(null);
-    setAskSignIn(false);
+    setAskSignIn(null);
     setEditorError(null);
   }, []);
 
   function select(id: string) {
     if (placing) return;
     setDraft(null);
-    setAskSignIn(false);
+    setAskSignIn(null);
     if (id.startsWith("l:")) setSelected({ kind: "location", key: id.slice(2) });
     else if (id.startsWith("p:")) setSelected({ kind: "pin", id: id.slice(2) });
+    else if (id.startsWith("s:")) setSelected({ kind: "suggestion", id: id.slice(2) });
   }
 
   function pick(place: MapLocation) {
@@ -134,16 +159,23 @@ export function MapApp({ places, viewer, focus }: { places: MapLocation[]; viewe
     controls.current?.show(place.x, place.y);
   }
 
-  function startPlacing(kind: "pin" | "location") {
+  function pickSuggestion(item: MapSuggestion) {
     closeOverlays();
-    if (!signedIn) return setAskSignIn(true);
+    setSelected({ kind: "suggestion", id: item.id });
+    setSheetOpen(false);
+    controls.current?.show(item.x, item.y);
+  }
+
+  function startPlacing(kind: Draft["kind"]) {
+    closeOverlays();
+    if (!signedIn) return setAskSignIn(kind === "pin" ? "pin" : "suggest");
     setSheetOpen(false);
     setPlacing(kind);
   }
 
   function place(x: number, y: number) {
     if (!placing) return;
-    setDraft({ kind: placing, category: "landmark", title: "", text: "", x, y });
+    setDraft({ kind: placing, category: placing === "suggestion" ? "atm" : "landmark", title: "", text: "", x, y });
     setPlacing(null);
   }
 
@@ -178,6 +210,29 @@ export function MapApp({ places, viewer, focus }: { places: MapLocation[]; viewe
       if (prefs.hidden.includes("pin")) updateMapPrefs({ hidden: prefs.hidden.filter((id) => id !== "pin") });
       return;
     }
+    if (change.kind === "suggestion") {
+      const result = await suggestPlace({ category: change.category, title: change.title, description: change.text, x: change.x, y: change.y });
+      setSaving(false);
+      if (!result.ok) return setEditorError(result.error);
+      setSuggestions((current) => [...current, result.value]);
+      setDraft(null);
+      setSelected({ kind: "suggestion", id: result.value.id });
+      setNotice(staff ? "Suggestion saved" : "Thanks! The team will check it");
+      return;
+    }
+    if (change.suggestionId) {
+      const approved = await reviewSuggestion(change.suggestionId, "approve", {
+        category: change.category,
+        title: change.title,
+        description: change.text,
+        x: change.x,
+        y: change.y,
+      });
+      setSaving(false);
+      if (!approved.ok) return setEditorError(approved.error);
+      afterReview(change.suggestionId, approved.value);
+      return;
+    }
     const result = await saveLocation({ id: change.id, category: change.category, title: change.title, description: change.text, x: change.x, y: change.y });
     setSaving(false);
     if (!result.ok) return setEditorError(result.error);
@@ -186,6 +241,39 @@ export function MapApp({ places, viewer, focus }: { places: MapLocation[]; viewe
     setSelected({ kind: "location", key: result.value.key });
     setNotice(change.id ? "Place saved" : "Place added for everyone");
     if (prefs.hidden.includes(result.value.category)) updateMapPrefs({ hidden: prefs.hidden.filter((id) => id !== result.value.category) });
+  }
+
+  /** A suggestion was approved (it is now a place) or rejected. */
+  function afterReview(id: string, place: MapLocation | null) {
+    setSuggestions((current) => current.filter((item) => item.id !== id));
+    setDraft(null);
+    if (place) {
+      setLocations((current) => [...current, place]);
+      setSelected({ kind: "location", key: place.key });
+      setNotice("Approved and added to the map");
+      if (prefs.hidden.includes(place.category)) updateMapPrefs({ hidden: prefs.hidden.filter((item) => item !== place.category) });
+    } else {
+      setSelected(null);
+      setNotice("Suggestion rejected");
+    }
+  }
+
+  async function review(item: MapSuggestion, decision: "approve" | "reject") {
+    setReviewing(true);
+    const result = await reviewSuggestion(item.id, decision);
+    setReviewing(false);
+    if (!result.ok) return setNotice(result.error);
+    afterReview(item.id, result.value);
+  }
+
+  async function withdraw(item: MapSuggestion) {
+    setReviewing(true);
+    const result = await withdrawSuggestion(item.id);
+    setReviewing(false);
+    if (!result.ok) return setNotice(result.error);
+    setSuggestions((current) => current.filter((entry) => entry.id !== item.id));
+    setSelected(null);
+    setNotice("Suggestion withdrawn");
   }
 
   async function remove() {
@@ -256,6 +344,10 @@ export function MapApp({ places, viewer, focus }: { places: MapLocation[]; viewe
       onShowAll={() => updateMapPrefs({ hidden: [] })}
       onHideAll={() => updateMapPrefs({ hidden: [...CATEGORY_IDS, "pin"] })}
       onToggle={toggleCategory}
+      suggestions={suggestions}
+      staff={staff}
+      onPickSuggestion={pickSuggestion}
+      onSuggest={() => startPlacing(staff ? "location" : "suggestion")}
     >
       <div className={progressClass}>
         <ProgressCard signedIn={signedIn} found={totalFound} total={locations.length} pinCount={pins.length} />
@@ -267,7 +359,23 @@ export function MapApp({ places, viewer, focus }: { places: MapLocation[]; viewe
   const overlay = draft ? (
     <PlaceEditor key={`${draft.kind}-${draft.id ?? "new"}-${draft.x}-${draft.y}`} draft={draft} saving={saving} error={editorError} onSave={save} onCancel={closeOverlays} />
   ) : askSignIn ? (
-    <SignInCard onClose={closeOverlays} />
+    <SignInCard reason={askSignIn} onClose={closeOverlays} />
+  ) : selectedSuggestion ? (
+    <SuggestionCard
+      key={selectedSuggestion.id}
+      suggestion={selectedSuggestion}
+      staff={staff}
+      busy={reviewing}
+      onApprove={() => void review(selectedSuggestion, "approve")}
+      onReject={() => void review(selectedSuggestion, "reject")}
+      onEdit={() => {
+        const item = selectedSuggestion;
+        setSelected(null);
+        setDraft({ kind: "location", suggestionId: item.id, category: item.category, title: item.title, text: item.description, x: item.x, y: item.y });
+      }}
+      onWithdraw={() => void withdraw(selectedSuggestion)}
+      onClose={closeOverlays}
+    />
   ) : selectedLocation ? (
     <PlaceCard
       key={selectedLocation.key}
@@ -378,7 +486,7 @@ export function MapApp({ places, viewer, focus }: { places: MapLocation[]; viewe
         </div>
       ) : null}
 
-      {/* Map buttons: add a pin, add a place (staff), full screen, zoom. */}
+      {/* Map buttons: add a pin, suggest a place (or add one, for staff), full screen, zoom. */}
       <div className="absolute top-3 right-3 z-[1000] flex flex-col gap-2 md:top-auto md:right-3 md:bottom-7 xl:bottom-7">
         <button type="button" aria-label="Add a pin" onClick={() => startPlacing("pin")} className={controlButton}>
           <MapPinPlus aria-hidden className="size-5" />
@@ -387,7 +495,11 @@ export function MapApp({ places, viewer, focus }: { places: MapLocation[]; viewe
           <button type="button" aria-label="Add a place for everyone" onClick={() => startPlacing("location")} className={controlButton}>
             <SquarePlus aria-hidden className="size-5" />
           </button>
-        ) : null}
+        ) : (
+          <button type="button" aria-label="Suggest a place" onClick={() => startPlacing("suggestion")} className={controlButton}>
+            <MessageSquarePlus aria-hidden className="size-5" />
+          </button>
+        )}
         {fullscreenAvailable ? (
           <button type="button" aria-label={fullscreen ? "Exit full screen" : "Full screen"} onClick={toggleFullscreen} className={controlButton}>
             {fullscreen ? <Minimize aria-hidden className="size-5" /> : <Maximize aria-hidden className="size-5" />}

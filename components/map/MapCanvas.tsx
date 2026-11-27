@@ -18,6 +18,8 @@ export type CanvasMarker = {
   mine: boolean;
   /** Only shown once the map is zoomed in (unless selected). */
   detail: boolean;
+  /** A suggestion waiting for review (drawn dashed). */
+  pending?: boolean;
 };
 
 /** Zoom from which close-up places show. */
@@ -50,7 +52,7 @@ type Props = {
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function markerHtml(marker: CanvasMarker, iconHtml: Record<string, string>) {
-  const flags = [marker.found ? "data-found" : "", marker.selected ? "data-selected" : "", marker.mine ? "data-mine" : ""].join(" ");
+  const flags = [marker.found ? "data-found" : "", marker.selected ? "data-selected" : "", marker.mine ? "data-mine" : "", marker.pending ? "data-pending" : ""].join(" ");
   return `<span class="map-marker-dot" ${flags}>${iconHtml[marker.icon] ?? ""}</span>`;
 }
 
@@ -168,7 +170,7 @@ export function MapCanvas({ markers, iconHtml, placing, start, onSelect, onPlace
     const seen = new Set<string>();
     for (const marker of markers) {
       seen.add(marker.id);
-      const look = `${marker.detail}|${marker.icon}|${marker.label}|${marker.found}|${marker.selected}|${marker.mine}|${marker.x}|${marker.y}|${iconHtml[marker.icon] ? 1 : 0}`;
+      const look = `${marker.pending === true}|${marker.detail}|${marker.icon}|${marker.label}|${marker.found}|${marker.selected}|${marker.mine}|${marker.x}|${marker.y}|${iconHtml[marker.icon] ? 1 : 0}`;
       const existing = drawn.current.get(marker.id);
       if (existing?.look === look) continue;
       existing?.marker.remove();

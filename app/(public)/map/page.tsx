@@ -23,7 +23,7 @@ export default async function MapPage({ searchParams }: MapPageProps) {
       <h1 className="sr-only">GTA 6 map of Leonida</h1>
       <MapApp
         places={[...OFFICIAL_PLACES, ...staffPlaces]}
-        viewer={viewer ? { staff: viewer.staff, found: viewer.found, pins: viewer.pins } : null}
+        viewer={viewer ? { staff: viewer.staff, found: viewer.found, pins: viewer.pins, suggestions: viewer.suggestions } : null}
         focus={focus}
       />
     </main>
