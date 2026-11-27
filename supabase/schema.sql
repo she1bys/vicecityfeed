@@ -2210,3 +2210,64 @@ $$;
 drop trigger if exists map_pins_limit on public.map_pins;
 create trigger map_pins_limit before insert on public.map_pins
 for each row execute procedure public.map_pins_limit();
+
+-- Map suggestions: members suggest places (ATMs, shops...) for the map;
+-- staff approve them into map_locations or reject them. Members see only
+-- their own, staff see all. Up to 20 waiting per member.
+create table if not exists public.map_suggestions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  category text not null check (category in (
+    'town', 'landmark', 'nature',
+    'atm', 'gym', 'club', 'ammunation', 'hospital', 'police',
+    'bank', 'store', 'jewelry',
+    'paynspray', 'modshop', 'gas', 'garage',
+    'clothes', 'barber', 'food',
+    'golf', 'fishing', 'range', 'stunt',
+    'collectible', 'mission'
+  )),
+  title text not null check (char_length(title) between 1 and 80),
+  description text not null default '' check (char_length(description) <= 500),
+  x double precision not null check (x >= 0 and x <= 1),
+  y double precision not null check (y >= 0 and y <= 1),
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  location_id uuid references public.map_locations (id) on delete set null,
+  reviewed_by uuid references auth.users (id) on delete set null,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists map_suggestions_pending_idx on public.map_suggestions (status, created_at);
+create index if not exists map_suggestions_user_idx on public.map_suggestions (user_id, status);
+alter table public.map_suggestions enable row level security;
+
+drop policy if exists "Members read their suggestions, staff read all" on public.map_suggestions;
+create policy "Members read their suggestions, staff read all" on public.map_suggestions for select to authenticated
+  using (user_id = auth.uid() or public.is_staff());
+drop policy if exists "Members suggest places" on public.map_suggestions;
+create policy "Members suggest places" on public.map_suggestions for insert to authenticated
+  with check (user_id = auth.uid() and status = 'pending' and location_id is null and reviewed_by is null and reviewed_at is null);
+drop policy if exists "Staff review suggestions" on public.map_suggestions;
+create policy "Staff review suggestions" on public.map_suggestions for update to authenticated
+  using (public.is_staff()) with check (public.is_staff());
+drop policy if exists "Members withdraw waiting suggestions, staff remove any" on public.map_suggestions;
+create policy "Members withdraw waiting suggestions, staff remove any" on public.map_suggestions for delete to authenticated
+  using ((user_id = auth.uid() and status = 'pending') or public.is_staff());
+grant select, insert, delete on public.map_suggestions to authenticated;
+grant update (status, location_id, reviewed_by, reviewed_at) on public.map_suggestions to authenticated;
+
+create or replace function public.map_suggestions_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if (select count(*) from public.map_suggestions where user_id = new.user_id and status = 'pending') >= 20 then
+    raise exception 'You can have up to 20 suggestions waiting.' using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists map_suggestions_limit on public.map_suggestions;
+create trigger map_suggestions_limit before insert on public.map_suggestions
+for each row execute procedure public.map_suggestions_limit();

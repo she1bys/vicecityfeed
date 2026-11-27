@@ -152,3 +152,22 @@ export function matchesSearch(location: Pick<MapLocation, "title" | "description
   const haystack = fold(`${location.title} ${location.description} ${categoryLabel(location.category)}`);
   return words.every((word) => haystack.includes(word));
 }
+
+/** A place a member suggested, waiting for staff to check it. */
+export type MapSuggestion = {
+  id: string;
+  category: CategoryId;
+  title: string;
+  description: string;
+  x: number;
+  y: number;
+  /** Suggested by the viewer. */
+  mine: boolean;
+  /** The suggester's handle (shown to staff). */
+  by: string | null;
+};
+
+export const MAX_WAITING_SUGGESTIONS = 20;
+export const suggestionInputSchema = locationInputSchema.omit({ id: true });
+export type SuggestionInput = z.input<typeof suggestionInputSchema>;
+export const suggestionRowSchema = locationRowSchema.extend({ user_id: z.string() });

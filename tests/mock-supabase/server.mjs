@@ -57,6 +57,7 @@ function reset() {
     map_locations: [],
     map_found: [],
     map_pins: [],
+    map_suggestions: [],
   };
   files = {};
 }
@@ -129,6 +130,7 @@ function tableRows(table, viewer) {
   if (table === "post_reactions") return db.post_reactions.filter((r) => r.reaction !== "bookmark" || r.user_id === viewer?.id);
   if (table === "post_reports") return db.post_reports.filter((r) => r.reporter_id === viewer?.id);
   if (table === "map_found" || table === "map_pins") return db[table].filter((r) => r.user_id === viewer?.id);
+  if (table === "map_suggestions") return isStaff(viewer) ? db.map_suggestions : db.map_suggestions.filter((r) => r.user_id === viewer?.id);
   if (table === "poll_votes") return db.poll_votes.filter((v) => v.user_id === viewer?.id);
   return db[table] ?? [];
 }
@@ -489,6 +491,18 @@ createServer(async (req, res) => {
         const pin = { id: uuid(), note: "", created_at: new Date().toISOString(), ...row };
         db.map_pins.push(pin);
         created.push(pin);
+      } else if (table === "map_suggestions") {
+        // Mirrors the policies: your own, always waiting, up to 20 waiting.
+        if (row.user_id !== viewer.id || (row.status && row.status !== "pending") || row.location_id || row.reviewed_by) {
+          return send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
+        }
+        if (!MAP_CATEGORIES.includes(row.category)) return send(res, 400, { code: "23514", message: "map_suggestions_category_check" });
+        if (db.map_suggestions.filter((s) => s.user_id === viewer.id && s.status === "pending").length >= 20) {
+          return send(res, 400, { code: "23514", message: "You can have up to 20 suggestions waiting." });
+        }
+        const suggestion = { id: uuid(), description: "", status: "pending", location_id: null, reviewed_by: null, reviewed_at: null, created_at: new Date().toISOString(), ...row };
+        db.map_suggestions.push(suggestion);
+        created.push(suggestion);
       } else if (table === "map_locations") {
         if (!isStaff(viewer)) return send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
         if (!MAP_CATEGORIES.includes(row.category)) return send(res, 400, { code: "23514", message: "map_locations_category_check" });
@@ -507,8 +521,9 @@ createServer(async (req, res) => {
   if (req.method === "DELETE") {
     if (!viewer) return send(res, 401, { message: "JWT required" });
     const owner = { community_posts: "author_id", post_reactions: "user_id", profile_follows: "follower_id", messages: "sender_id", message_reactions: "user_id", blocks: "blocker_id", map_found: "user_id", map_pins: "user_id" }[table];
-    if (!owner && !(table === "map_locations" && isStaff(viewer))) return send(res, 403, { message: "delete not supported" });
-    const doomed = applyFilters(db[table], url.searchParams).filter((row) => !owner || row[owner] === viewer.id);
+    const suggestionRule = table === "map_suggestions" ? (row) => isStaff(viewer) || (row.user_id === viewer.id && row.status === "pending") : null;
+    if (!owner && !suggestionRule && !(table === "map_locations" && isStaff(viewer))) return send(res, 403, { message: "delete not supported" });
+    const doomed = applyFilters(db[table], url.searchParams).filter((row) => (suggestionRule ? suggestionRule(row) : !owner || row[owner] === viewer.id));
     db[table] = db[table].filter((row) => !doomed.includes(row));
     if (table === "messages") {
       // Like the database: reactions cascade, replies keep a null target, files are queued.
@@ -560,10 +575,10 @@ createServer(async (req, res) => {
     return send(res, prefer.includes("return=representation") ? 200 : 204, prefer.includes("return=representation") ? rows : undefined);
   }
 
-  if (req.method === "PATCH" && (table === "map_pins" || table === "map_locations")) {
+  if (req.method === "PATCH" && (table === "map_pins" || table === "map_locations" || table === "map_suggestions")) {
     if (!viewer) return send(res, 401, { message: "JWT required" });
     const body = await readBody(req);
-    const allowed = table === "map_pins" ? ["title", "note", "x", "y"] : ["category", "title", "description", "x", "y"];
+    const allowed = { map_pins: ["title", "note", "x", "y"], map_locations: ["category", "title", "description", "x", "y"], map_suggestions: ["status", "location_id", "reviewed_by", "reviewed_at"] }[table];
     if (Object.keys(body ?? {}).some((key) => !allowed.includes(key))) return send(res, 403, { code: "42501", message: `permission denied for table ${table}` });
     const rows = applyFilters(db[table], url.searchParams).filter((row) => (table === "map_pins" ? row.user_id === viewer.id : isStaff(viewer)));
     for (const row of rows) Object.assign(row, body);

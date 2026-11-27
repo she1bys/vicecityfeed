@@ -2,7 +2,18 @@
 
 import { updateTag } from "next/cache";
 import { z } from "zod";
-import { locationInputSchema, locationKeySchema, MAX_PINS, pinInputSchema, type CategoryId, type MapLocation, type MapPin } from "@/lib/map";
+import {
+  locationInputSchema,
+  locationKeySchema,
+  MAX_PINS,
+  MAX_WAITING_SUGGESTIONS,
+  pinInputSchema,
+  suggestionInputSchema,
+  type CategoryId,
+  type MapLocation,
+  type MapPin,
+  type MapSuggestion,
+} from "@/lib/map";
 import { MAP_LOCATIONS_TAG } from "@/lib/map-server";
 import { getCurrentProfile, getCurrentUser } from "@/lib/profiles";
 import { createServerSupabase } from "@/lib/supabase-server";
@@ -87,4 +98,75 @@ export async function deleteLocation(id: string): Promise<MapResult> {
   if (error) return { ok: false, error: FAILED };
   updateTag(MAP_LOCATIONS_TAG);
   return { ok: true, value: undefined };
+}
+
+/** Members: suggest a place for the map. Staff check it before it shows for everyone. */
+export async function suggestPlace(input: unknown): Promise<MapResult<MapSuggestion>> {
+  const parsed = suggestionInputSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+  const profile = await getCurrentProfile();
+  if (!profile) return { ok: false, error: SIGN_IN };
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("map_suggestions")
+    .insert({ ...parsed.data, user_id: profile.id })
+    .select("id, category, title, description, x, y")
+    .maybeSingle();
+  if (error?.code === "23514" && /20 suggestions/.test(error.message)) {
+    return { ok: false, error: `You have ${MAX_WAITING_SUGGESTIONS} suggestions waiting. Try again once the team has checked them.` };
+  }
+  if (error || !data) return { ok: false, error: FAILED };
+  return {
+    ok: true,
+    value: { id: data.id, category: data.category as CategoryId, title: data.title, description: data.description ?? "", x: data.x, y: data.y, mine: true, by: profile.handle },
+  };
+}
+
+/** Members: take back a suggestion that is still waiting. */
+export async function withdrawSuggestion(id: string): Promise<MapResult> {
+  const parsed = z.uuid().safeParse(id);
+  if (!parsed.success) return { ok: false, error: FAILED };
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: SIGN_IN };
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.from("map_suggestions").delete().eq("id", parsed.data).eq("user_id", user.id).eq("status", "pending");
+  return error ? { ok: false, error: FAILED } : { ok: true, value: undefined };
+}
+
+/**
+ * Staff: approve a suggestion (optionally with corrections), which adds it
+ * to the map for everyone, or reject it.
+ */
+export async function reviewSuggestion(id: string, decision: "approve" | "reject", changes?: unknown): Promise<MapResult<MapLocation | null>> {
+  const parsedId = z.uuid().safeParse(id);
+  const parsedDecision = z.enum(["approve", "reject"]).safeParse(decision);
+  if (!parsedId.success || !parsedDecision.success) return { ok: false, error: FAILED };
+  const denied = await staffOnly();
+  if (denied) return { ok: false, error: denied };
+  const profile = await getCurrentProfile();
+  const supabase = await createServerSupabase();
+  const { data: suggestion } = await supabase
+    .from("map_suggestions")
+    .select("id, category, title, description, x, y")
+    .eq("id", parsedId.data)
+    .eq("status", "pending")
+    .maybeSingle();
+  if (!suggestion) return { ok: false, error: "This suggestion has already been checked." };
+  const reviewed = { reviewed_by: profile?.id ?? null, reviewed_at: new Date().toISOString() };
+
+  if (parsedDecision.data === "reject") {
+    const { error } = await supabase.from("map_suggestions").update({ status: "rejected", ...reviewed }).eq("id", parsedId.data);
+    return error ? { ok: false, error: FAILED } : { ok: true, value: null };
+  }
+
+  const fields = suggestionInputSchema.safeParse(changes ?? { ...suggestion, description: suggestion.description ?? "" });
+  if (!fields.success) return { ok: false, error: firstIssue(fields.error) };
+  const { data: place, error } = await supabase.from("map_locations").insert(fields.data).select("id, category, title, description, x, y").maybeSingle();
+  if (error || !place) return { ok: false, error: FAILED };
+  await supabase.from("map_suggestions").update({ status: "approved", location_id: place.id, ...reviewed }).eq("id", parsedId.data);
+  updateTag(MAP_LOCATIONS_TAG);
+  return {
+    ok: true,
+    value: { key: place.id, category: place.category as CategoryId, title: place.title, description: place.description ?? "", x: place.x, y: place.y, official: false },
+  };
 }

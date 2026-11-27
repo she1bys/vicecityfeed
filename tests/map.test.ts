@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CATEGORY_IDS, LOCATION_KEY_PATTERN, locationInputSchema, matchesSearch, MAP_IMAGE, pinInputSchema } from "../lib/map";
+import { CATEGORY_IDS, LOCATION_KEY_PATTERN, locationInputSchema, matchesSearch, MAP_IMAGE, pinInputSchema, suggestionInputSchema } from "../lib/map";
 import { OFFICIAL_PLACES } from "../lib/map-places";
 import { hidesFooter, sectionHome, sectionName } from "../lib/sections";
 import { isNavActive, NAV_ITEMS } from "../lib/site";
@@ -20,12 +20,14 @@ test("the nav has Map straight after Snapmatic, and /the-map stays with Articles
   assert.equal(sectionHome("/mapping"), "/");
 });
 
-test("the database allows exactly the categories the site uses", () => {
+test("the database allows exactly the categories the site uses (places and suggestions)", () => {
   const schema = readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8");
-  const block = schema.match(/create table if not exists public\.map_locations[\s\S]*?category text not null check \(category in \(([\s\S]*?)\)\)/);
-  assert.ok(block, "map_locations category check not found");
-  const inSql = [...block[1].matchAll(/'([a-z]+)'/g)].map((match) => match[1]);
-  assert.deepEqual([...inSql].sort(), [...CATEGORY_IDS].sort());
+  for (const table of ["map_locations", "map_suggestions"]) {
+    const block = schema.match(new RegExp(`create table if not exists public\\.${table}[\\s\\S]*?category text not null check \\(category in \\(([\\s\\S]*?)\\)\\)`));
+    assert.ok(block, `${table} category check not found`);
+    const inSql = [...block[1].matchAll(/'([a-z]+)'/g)].map((match) => match[1]);
+    assert.deepEqual([...inSql].sort(), [...CATEGORY_IDS].sort(), table);
+  }
 });
 
 test("official places: unique keys, on the map, valid for the found table", () => {
@@ -62,4 +64,8 @@ test("pins and places are checked before saving", () => {
   assert.equal(locationInputSchema.safeParse({ category: "atm", title: "ATM", description: "", x: 0.1, y: 0.9 }).success, true);
   assert.equal(locationInputSchema.safeParse({ category: "ufo", title: "ATM", description: "", x: 0.1, y: 0.9 }).success, false);
   assert.equal(locationInputSchema.safeParse({ id: "not-a-uuid", category: "atm", title: "ATM", description: "", x: 0.1, y: 0.9 }).success, false);
+  // Suggestions: same checks as places, and no id can be passed in.
+  assert.equal(suggestionInputSchema.safeParse({ category: "gas", title: "Xero gas", description: "", x: 0.4, y: 0.6 }).success, true);
+  assert.equal("id" in (suggestionInputSchema.safeParse({ id: "x", category: "gas", title: "Xero", description: "", x: 0.4, y: 0.6 }).data ?? {}), false);
+  assert.equal(suggestionInputSchema.safeParse({ category: "gas", title: "", description: "", x: 0.4, y: 0.6 }).success, false);
 });

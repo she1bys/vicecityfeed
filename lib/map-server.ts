@@ -1,6 +1,6 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { locationRowSchema, pinRowSchema, type MapLocation, type MapPin } from "./map";
+import { locationRowSchema, pinRowSchema, suggestionRowSchema, type MapLocation, type MapPin, type MapSuggestion } from "./map";
 import { getCurrentProfile } from "./profiles";
 import { createServerSupabase, getAnonServerSupabase } from "./supabase-server";
 
@@ -40,25 +40,48 @@ export async function getStaffLocations(): Promise<MapLocation[]> {
   });
 }
 
-export type MapViewer = { id: string; handle: string; staff: boolean; found: string[]; pins: MapPin[] };
+export type MapViewer = { id: string; handle: string; staff: boolean; found: string[]; pins: MapPin[]; suggestions: MapSuggestion[] };
 
-/** The signed-in member's found places and pins (null when signed out). */
+/**
+ * The signed-in member's found places, pins and waiting suggestions (null
+ * when signed out). Staff get every waiting suggestion, with who sent it;
+ * the database only shows members their own.
+ */
 export async function getMapViewer(): Promise<MapViewer | null> {
   const profile = await getCurrentProfile();
   if (!profile) return null;
+  const staff = profile.role !== "member";
   const supabase = await createServerSupabase();
-  const [found, pins] = await Promise.all([
+  const [found, pins, waiting] = await Promise.all([
     supabase.from("map_found").select("location_key").eq("user_id", profile.id).limit(10000),
     supabase.from("map_pins").select("id, title, note, x, y").eq("user_id", profile.id).order("created_at").limit(500),
+    supabase.from("map_suggestions").select("id, user_id, category, title, description, x, y").eq("status", "pending").order("created_at").limit(500),
   ]);
+  const suggestionRows = (waiting.data ?? []).flatMap((row) => {
+    const parsed = suggestionRowSchema.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  });
+  // Staff see who suggested each place.
+  const handles = new Map<string, string>();
+  const others = [...new Set(suggestionRows.map((row) => row.user_id).filter((id) => id !== profile.id))];
+  if (staff && others.length > 0) {
+    const { data } = await supabase.from("profiles").select("id, handle").in("id", others);
+    for (const row of (data ?? []) as { id: string; handle: string }[]) handles.set(row.id, row.handle);
+  }
   return {
     id: profile.id,
     handle: profile.handle,
-    staff: profile.role !== "member",
+    staff,
     found: (found.data ?? []).flatMap((row: { location_key?: unknown }) => (typeof row.location_key === "string" ? [row.location_key] : [])),
     pins: (pins.data ?? []).flatMap((row) => {
       const parsed = pinRowSchema.safeParse(row);
       return parsed.success ? [{ ...parsed.data, note: parsed.data.note ?? "" }] : [];
     }),
+    suggestions: suggestionRows.map(({ user_id, description, ...rest }) => ({
+      ...rest,
+      description: description ?? "",
+      mine: user_id === profile.id,
+      by: user_id === profile.id ? profile.handle : (handles.get(user_id) ?? null),
+    })),
   };
 }
