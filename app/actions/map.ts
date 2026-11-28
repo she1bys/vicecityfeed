@@ -1,11 +1,11 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { MAX_PINS, MAX_WAITING_SUGGESTIONS, type CategoryId, type MapLocation, type MapPin, type MapSuggestion } from "@/lib/map";
 import { locationInputSchema, locationKeySchema, pinInputSchema, suggestionInputSchema } from "@/lib/map-schemas";
 import { MAP_LOCATIONS_TAG } from "@/lib/map-server";
-import { getCurrentProfile, getCurrentUser } from "@/lib/profiles";
+import { getCurrentProfile, getCurrentUser, profileHref } from "@/lib/profiles";
 import { createServerSupabase } from "@/lib/supabase-server";
 
 export type MapResult<T = undefined> = { ok: true; value: T } | { ok: false; error: string };
@@ -24,7 +24,11 @@ export async function setFound(key: string, found: boolean): Promise<MapResult> 
   const { error } = parsed.data.found
     ? await supabase.from("map_found").upsert({ user_id: user.id, location_key: parsed.data.key }, { onConflict: "user_id,location_key", ignoreDuplicates: true })
     : await supabase.from("map_found").delete().eq("user_id", user.id).eq("location_key", parsed.data.key);
-  return error ? { ok: false, error: FAILED } : { ok: true, value: undefined };
+  if (error) return { ok: false, error: FAILED };
+  // Places found count towards rep: the profile shows the new total.
+  const profile = await getCurrentProfile();
+  if (profile) revalidatePath(profileHref(profile.handle));
+  return { ok: true, value: undefined };
 }
 
 /** Add a pin of your own, or change one. */

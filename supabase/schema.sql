@@ -2271,3 +2271,31 @@ $$;
 drop trigger if exists map_suggestions_limit on public.map_suggestions;
 create trigger map_suggestions_limit before insert on public.map_suggestions
 for each row execute procedure public.map_suggestions_limit();
+
+-- ---------------------------------------------------------------------------
+-- Reputation (levels and badges on profiles, pop-ups when you earn them).
+-- Worked out from what members already do; nothing extra is stored. Points,
+-- levels and badges are in the site's code (lib/reputation.ts). Returns
+-- counts only (never which places someone found). p_town_keys: the towns on
+-- Rockstar's map, for the "find every town" badge.
+-- ---------------------------------------------------------------------------
+create or replace function public.member_reputation(p_member uuid, p_town_keys text[] default '{}')
+returns table (posts bigint, likes bigint, followers bigint, found bigint, towns bigint, approved bigint)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    (select count(*) from public.community_posts p where p.author_id = p_member and p.hidden = false),
+    (select count(*) from public.post_reactions r
+       join public.community_posts p on p.id = r.post_id
+       where p.author_id = p_member and p.hidden = false and r.reaction = 'like' and r.user_id <> p_member),
+    (select count(*) from public.profile_follows f where f.following_id = p_member),
+    (select count(*) from public.map_found m where m.user_id = p_member),
+    (select count(*) from public.map_found m
+       where m.user_id = p_member and m.location_key = any ((coalesce(p_town_keys, '{}'::text[]))[1:100])),
+    (select count(*) from public.map_suggestions s where s.user_id = p_member and s.status = 'approved');
+$$;
+revoke all on function public.member_reputation(uuid, text[]) from public;
+grant execute on function public.member_reputation(uuid, text[]) to anon, authenticated;

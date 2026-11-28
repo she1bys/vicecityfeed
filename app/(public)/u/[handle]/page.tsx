@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 import { Avatar } from "@/components/account/Avatar";
 import { PostCard } from "@/components/social/PostCard";
 import { ProfileActions } from "@/components/social/ProfileActions";
+import { ReputationCard } from "@/components/reputation/ReputationCard";
 import { ProfileBlockProvider, ProfilePostsGate } from "@/components/social/ProfileBlock";
 import { ViewerLikes } from "@/components/social/ViewerLikes";
+import { getReputation } from "@/lib/reputation-server";
 import { getAuthorPosts } from "@/lib/social";
 import {
   getProfileByHandle,
@@ -68,7 +70,11 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
   const profile = await getProfileByHandle(handle);
   if (!profile) notFound();
 
-  const [stats, posts] = await Promise.all([getProfileStats(profile.id), getAuthorPosts(profile.id)]);
+  const [stats, posts, reputation] = await Promise.all([
+    getProfileStats(profile.id),
+    getAuthorPosts(profile.id),
+    getReputation(profile.id),
+  ]);
   const roleLabel = ROLE_LABEL[profile.role];
 
   return (
@@ -114,6 +120,8 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
             <Stat value={stats.followers} label={stats.followers === 1 ? "follower" : "followers"} />
           </ul>
         </section>
+
+        {reputation ? <ReputationCard stats={reputation} handle={profile.handle} /> : null}
 
         <section aria-labelledby="profile-posts" className="mt-8">
           <h2 id="profile-posts" className="px-1 text-lg font-bold text-white">

@@ -95,6 +95,23 @@ Map & Cover Art Poster", printable version, from rockstargames.com/VI/media).
   reads, staff write), `map_found`, `map_pins` and `map_suggestions` (each
   member only their own; staff review suggestions).
 
+## Reputation and badges
+
+- Members earn rep for posting (+10), likes from others (+2), followers (+5),
+  places marked found on the Map (+3) and suggested places staff add (+25).
+  Levels start at 1 and each one asks 50 more rep than the last (0, 50, 150,
+  300...). Nine badges (first post, 10 places found, every town on the map and
+  so on) are listed in `lib/reputation.ts`.
+- Profiles (`/u/<handle>`) show the level, rep and badges. Nothing extra is
+  stored: `member_reputation()` in `supabase/schema.sql` counts what members
+  already did (counts only; never which places someone found). Run
+  `supabase/schema.sql` after pulling, or profiles simply leave the card out.
+- When a signed-in member earns a badge or a level, a banner crosses the
+  screen (`components/reputation/AchievementBanner.tsx`). It checks after a
+  post or a place found, and on page changes (at most every 30 seconds). Each
+  device remembers what it already announced, so a new device announces
+  nothing old.
+
 ## Artwork and fonts
 
 - `public/art/` holds official Grand Theft Auto VI artwork from Rockstar's

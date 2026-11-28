@@ -270,6 +270,21 @@ const RPC = {
     return null;
   },
   get_notifications: () => [],
+  // Mirrors member_reputation in supabase/schema.sql (counts only).
+  member_reputation: (_viewer, body) => {
+    const id = body?.p_member;
+    const towns = Array.isArray(body?.p_town_keys) ? body.p_town_keys : [];
+    const own = new Set(db.community_posts.filter((p) => p.author_id === id && !p.hidden).map((p) => p.id));
+    const found = db.map_found.filter((m) => m.user_id === id);
+    return [{
+      posts: own.size,
+      likes: db.post_reactions.filter((r) => own.has(r.post_id) && r.reaction === 'like' && r.user_id !== id).length,
+      followers: db.profile_follows.filter((f) => f.following_id === id).length,
+      found: found.length,
+      towns: found.filter((m) => towns.includes(m.location_key)).length,
+      approved: db.map_suggestions.filter((s) => s.user_id === id && s.status === 'approved').length,
+    }];
+  },
   list_storage_cleanup: () => db.storage_cleanup.filter((p) => !p.startsWith("message-media:")),
   clear_storage_cleanup: () => {
     db.storage_cleanup = db.storage_cleanup.filter((path) => path.startsWith("message-media:") || db.storage[`post-images/${path}`]);
@@ -293,6 +308,13 @@ createServer(async (req, res) => {
     return send(res, 200, { ok: Boolean(profile) });
   }
   // Test helper: add `count` older messages to the seeded conversation.
+  // Tests add rows directly (e.g. places already found), skipping the UI.
+  if (url.pathname === "/__insert" && req.method === "POST") {
+    const body = await readBody(req);
+    if (!Array.isArray(db[body?.table])) return send(res, 400, { message: "unknown table" });
+    db[body.table].push(...(Array.isArray(body.rows) ? body.rows : []));
+    return send(res, 200, { ok: true });
+  }
   if (url.pathname === "/__seed_messages") {
     const count = Number(url.searchParams.get("count")) || 0;
     const start = Date.now() - 86_400_000 * 2;
