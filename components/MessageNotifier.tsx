@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useSitePath } from "@/lib/use-site-path";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { X } from "lucide-react";
 import { Avatar } from "@/components/account/Avatar";
@@ -18,7 +19,7 @@ import { refreshUnreadMessages } from "@/lib/use-unread";
  */
 export function MessageNotifier() {
   const { userId } = useAccount();
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const router = useRouter();
   const [banner, setBanner] = useState<DmNotice | null>(null);
   // "in" while showing, "out" while animating away.

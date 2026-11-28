@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useSitePath } from "./use-site-path";
 import { useSyncExternalStore } from "react";
 
 /**
@@ -24,7 +24,7 @@ function subscribe(listener: () => void) {
 
 /** The path to show as current: the one being opened, else the current one. */
 export function useActivePath(): string {
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const next = useSyncExternalStore(subscribe, () => pending, () => null);
   return next ?? pathname;
 }

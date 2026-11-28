@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useSitePath } from "@/lib/use-site-path";
 import { setPendingPath } from "@/lib/pending-nav";
 
 /**
@@ -10,7 +10,7 @@ import { setPendingPath } from "@/lib/pending-nav";
  * navigation gives instant feedback.
  */
 export function NavigationProgress() {
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const [state, setState] = useState<"idle" | "loading" | "done">("idle");
   const startedFrom = useRef<string | null>(null);
 

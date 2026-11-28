@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useSitePath } from "./use-site-path";
 import { hasAuthCookie, isSupabaseConfigured, loadSupabase } from "./supabase";
 import { applyTheme, currentTheme, isThemeId } from "./themes";
 
@@ -64,7 +64,7 @@ export function notifyAccountChanged(): void {
  * action, which does not fire client auth events.
  */
 export function useAccount(): AccountState {
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const [state, setState] = useState<AccountState>(EMPTY);
 
   useEffect(() => {

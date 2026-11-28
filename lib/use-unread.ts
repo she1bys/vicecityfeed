@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
+import { useSitePath } from "./use-site-path";
 import { hasAuthCookie, loadSupabase } from "./supabase";
 
 type CountFn = "unread_conversation_count" | "unread_notification_count" | "open_report_count";
@@ -80,7 +80,7 @@ function subscribe(fn: CountFn, listener: () => void) {
 }
 
 function useUnreadCount(userId: string | null, fn: CountFn): number {
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const value = useSyncExternalStore(
     (listener) => subscribe(fn, listener),
     () => pollers[fn].value,

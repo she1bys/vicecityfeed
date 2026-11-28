@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hidesFooter, samePath, sectionHome, sectionName } from "../lib/sections";
+import { hidesFooter, normalizePath, samePath, sectionHome, sectionName } from "../lib/sections";
 
 test("the logo goes to the home of the current area", () => {
   assert.equal(sectionHome("/"), "/");
@@ -29,4 +29,12 @@ test("no footer on Social, Notifications, Messages or Album", () => {
   }
   assert.equal(samePath("/social", "/social/"), true);
   assert.equal(samePath("/social/search", "/social/"), false);
+});
+
+test("the home page's internal name /index counts as /", () => {
+  assert.equal(normalizePath("/index"), "/");
+  assert.equal(normalizePath("/index/"), "/");
+  assert.equal(normalizePath("/"), "/");
+  assert.equal(normalizePath("/indexes/"), "/indexes/");
+  assert.equal(normalizePath("/map/"), "/map/");
 });

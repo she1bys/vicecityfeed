@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useSitePath } from "@/lib/use-site-path";
 
 /**
  * Opening a page always starts at the top. Back/forward keeps the browser's
  * restored position, and links to #anchors still jump to their target.
  */
 export function ScrollToTop() {
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const search = useSearchParams().toString();
   const fromHistory = useRef(false);
   const first = useRef(true);

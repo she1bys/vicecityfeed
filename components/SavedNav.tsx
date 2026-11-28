@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useSitePath } from "@/lib/use-site-path";
 import { Bookmark } from "lucide-react";
 import { ghostPillClass } from "@/components/pills";
 import { useSavedStories } from "@/lib/saved";
 
 export function SavedNav() {
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const { count } = useSavedStories();
   const active = pathname === "/saved" || pathname.startsWith("/saved/");
   const label =

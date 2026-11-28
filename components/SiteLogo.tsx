@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useSitePath } from "@/lib/use-site-path";
 import { BrandMark } from "@/components/BrandMark";
 import { LOGO_PNG } from "@/lib/logo-paths";
 import { sectionHome, sectionName, samePath } from "@/lib/sections";
@@ -18,7 +19,7 @@ type SiteLogoProps = {
  * reloads the page's data and scrolls to the top instead of navigating.
  */
 export function SiteLogo({ src = LOGO_PNG, size = "header" }: SiteLogoProps) {
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const router = useRouter();
   const home = sectionHome(pathname);
 

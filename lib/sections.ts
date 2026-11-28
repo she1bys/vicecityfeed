@@ -2,6 +2,11 @@
 /** Member profiles (/u/<handle>) belong to Social too. */
 const SOCIAL_PREFIXES = ["/social", "/u"];
 
+/** Next.js names the home page "/index" when it regenerates a cached copy: that is "/". */
+export function normalizePath(pathname: string): string {
+  return pathname === "/index" || pathname === "/index/" ? "/" : pathname;
+}
+
 export function sectionHome(pathname: string): string {
   if (SOCIAL_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
     return "/social/";

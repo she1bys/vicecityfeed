@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useSitePath } from "@/lib/use-site-path";
 import { Search, X } from "lucide-react";
 import { searchArticleMeta } from "@/lib/filters";
 import { CATEGORY_SHORT } from "@/lib/site";
@@ -40,7 +40,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
 export function SearchModal({ articles }: SearchModalProps) {
   const open = useSearchOpen();
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
