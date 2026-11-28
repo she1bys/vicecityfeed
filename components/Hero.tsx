@@ -16,7 +16,7 @@ function HeroMeta({
   className,
 }: {
   article: ArticleMeta;
-  TitleTag: "h1" | "p";
+  TitleTag: "h3" | "p";
   headingId?: string;
   className: string;
 }) {
@@ -75,7 +75,7 @@ export function Hero({ article }: HeroProps) {
           </div>
           <HeroMeta
             article={article}
-            TitleTag="h1"
+            TitleTag="h3"
             headingId="hero-heading"
             className="relative z-10 flex flex-col items-start gap-3 bg-surface px-4 py-4 sm:px-5 sm:py-5 md:sr-only"
           />

@@ -26,6 +26,8 @@ type WireFeedProps = {
   heading?: string;
   headingId?: string;
   shareLeadCover?: boolean;
+  /** Without a visible heading, a screen-reader-only "Stories" heading (off when the page titles the list itself). */
+  srHeading?: boolean;
 };
 
 function categoryFromParam(value: string | null): CategorySlug | null {
@@ -50,6 +52,7 @@ function WireFeedInner({
   heading,
   headingId = "wire-heading",
   shareLeadCover = true,
+  srHeading = true,
 }: WireFeedProps) {
   const searchParams = useSearchParams();
   const fromUrl = syncWithUrl ? categoryFromParam(searchParams.get("cat")) : null;
@@ -97,10 +100,10 @@ function WireFeedInner({
             {storyCountLabel(filtered.length)}
           </p>
         </div>
-      ) : (
-        // No visible title (the home page): still a level-2 heading, so the cards' titles (h3) follow in order.
+      ) : srHeading ? (
+        // No visible title: still a level-2 heading, so the cards' titles (h3) follow in order.
         <h2 className="sr-only">Stories</h2>
-      )}
+      ) : null}
       <CategoryFilter active={category} onSelect={selectCategory} />
       {filtered.length === 0 ? (
         <div className="py-6">

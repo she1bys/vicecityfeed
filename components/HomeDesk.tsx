@@ -35,17 +35,19 @@ export function HomeDesk({ articles }: HomeDeskProps) {
   return (
     <>
       <ContinueReading articles={live} />
-      <Hero article={liveLead} />
-      <section
-        id="desk"
-        aria-label="Stories"
-        className="mx-auto max-w-7xl px-4 py-8 sm:py-12 md:px-6"
-      >
-        <WireFeed
-          articles={live}
-          syncWithUrl
-          shareLeadCover={false}
-        />
+      {/* "Latest stories" in the opening scene scrolls here (clear of the fixed header). */}
+      <section id="latest" aria-labelledby="latest-title" className="scroll-mt-[calc(var(--header-total-min)+1rem)]">
+        <div className="mx-auto max-w-7xl px-4 pt-12 pb-2 sm:pt-16 md:px-6">
+          <p className="leonida-kicker">The Vice City Feed desk</p>
+          <h2 id="latest-title" className="poster-title text-white mt-2 text-5xl sm:text-6xl">
+            Latest from Leonida
+          </h2>
+          <span aria-hidden className="title-rule mt-4" />
+        </div>
+        <Hero article={liveLead} />
+        <div id="desk" className="mx-auto max-w-7xl px-4 py-8 sm:py-12 md:px-6">
+          <WireFeed articles={live} syncWithUrl shareLeadCover={false} srHeading={false} />
+        </div>
       </section>
     </>
   );
