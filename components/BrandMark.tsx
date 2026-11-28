@@ -1,4 +1,4 @@
-import { LOGO_PNG, LOGO_SVG } from "@/lib/logo-paths";
+import { LOGO_HEIGHT, LOGO_PNG, LOGO_SVG, LOGO_WIDTH } from "@/lib/logo-paths";
 
 type BrandMarkSize = "header" | "footer";
 
@@ -25,11 +25,22 @@ export function BrandMark({
     return (
       <picture>
         <source srcSet={LOGO_SVG} type="image/svg+xml" />
-        <img src={LOGO_PNG} alt="" className={classes} />
+        <img src={LOGO_PNG} alt="" width={LOGO_WIDTH} height={LOGO_HEIGHT} className={classes} />
       </picture>
     );
   }
 
-  /* eslint-disable-next-line @next/next/no-img-element */
-  return <img src={src} alt="" className={classes} />;
+  // A plain img: it is tiny and shown in the header on every page, so it loads first (not lazily).
+  return (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src={src}
+      alt=""
+      width={LOGO_WIDTH}
+      height={LOGO_HEIGHT}
+      fetchPriority={size === "header" ? "high" : "auto"}
+      decoding="async"
+      className={classes}
+    />
+  );
 }

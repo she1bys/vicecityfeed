@@ -10,6 +10,7 @@ import { NavigationProgress } from "@/components/NavigationProgress";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { CRITICAL_CSS } from "@/lib/critical-css";
+import { LOGO_PNG } from "@/lib/logo-paths";
 import { SITE } from "@/lib/site";
 import { THEME_BOOT_SCRIPT, THEME_CSS } from "@/lib/themes";
 import "./globals.css";
@@ -111,6 +112,7 @@ export default function RootLayout({
 }: Readonly<{ children: ReactNode }>) {
   // The header image starts loading with the page, not after the stylesheet.
   preload("/header-bg.jpg", { as: "image", fetchPriority: "high" });
+  preload(LOGO_PNG, { as: "image", fetchPriority: "high" });
 
   return (
     // The boot script sets data-theme before hydration, so React must not warn.

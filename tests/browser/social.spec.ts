@@ -158,6 +158,19 @@ test('header image: fills the header on desktop, shown at full size on phones', 
   expect(await size()).toMatch(/^100% 100%, 1672px 320px/);
 });
 
+test('the header logo is small and sized: a 400px file, with width and height, loaded first', async ({ page }) => {
+  const responses: { url: string; size: number }[] = [];
+  page.on('response', async (response) => {
+    if (response.url().includes('/images/logo')) responses.push({ url: response.url(), size: (await response.body()).length });
+  });
+  await page.goto('/');
+  const logo = page.locator('header .site-logo-mark');
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate((img) => [(img as HTMLImageElement).naturalWidth, img.getAttribute('width'), img.getAttribute('height'), img.getAttribute('fetchpriority')])).toEqual([400, '400', '198', 'high']);
+  await expect.poll(() => responses.length).toBeGreaterThan(0);
+  for (const { size } of responses) expect(size).toBeLessThan(40_000);
+});
+
 test('header shrinks with transforms only: its layout height never changes while scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
