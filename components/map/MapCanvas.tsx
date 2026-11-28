@@ -67,6 +67,8 @@ export function MapCanvas({ markers, iconHtml, placing, start, onSelect, onPlace
   const drawn = useRef(new Map<string, { marker: Leaflet.Marker; look: string }>());
   const latest = useRef({ onSelect, onPlace, placing });
   const [ready, setReady] = useState(false);
+  // A small picture of the whole map shows at once (drawn by the server) until the real tiles are in.
+  const [tilesIn, setTilesIn] = useState(false);
   // Read once, when the map is made.
   const startRef = useRef(start);
   const onReadyRef = useRef(onReady);
@@ -99,7 +101,7 @@ export function MapCanvas({ markers, iconHtml, placing, start, onSelect, onPlace
       // High-density screens (phones, Retina): each tile is drawn at half its size, from the next
       // zoom level up, so there are two or three real pixels per screen point instead of a stretched image.
       const sharpScreen = window.devicePixelRatio >= 1.5;
-      L.tileLayer(MAP_TILE_URL, {
+      const tiles = L.tileLayer(MAP_TILE_URL, {
         tileSize: sharpScreen ? MAP_TILE_SIZE / 2 : MAP_TILE_SIZE,
         zoomOffset: sharpScreen ? 1 : 0,
         noWrap: true,
@@ -109,8 +111,13 @@ export function MapCanvas({ markers, iconHtml, placing, start, onSelect, onPlace
         maxZoom: MAP_NATIVE_ZOOM + 1,
         keepBuffer: 4,
       }).addTo(map);
+      tiles.once("load", () => setTilesIn(true));
       map.setMaxBounds(bounds.pad(0.2));
+      // The first view fits the whole state exactly (not rounded to a zoom step),
+      // so it lines up with the preview picture shown while the tiles load.
+      map.options.zoomSnap = 0;
       map.fitBounds(bounds, { animate: false });
+      map.options.zoomSnap = 0.25;
       // Never zoom out further than the whole state.
       map.setMinZoom(Math.max(0, map.getZoom() - 0.5));
       const opening = startRef.current;
@@ -205,5 +212,24 @@ export function MapCanvas({ markers, iconHtml, placing, start, onSelect, onPlace
     }
   }, [ready, markers, iconHtml]);
 
-  return <div ref={elementRef} data-map-canvas data-placing={placing ? "" : undefined} className="map-canvas absolute inset-0" />;
+  return (
+    <>
+      <div ref={elementRef} data-map-canvas data-placing={placing ? "" : undefined} className="map-canvas absolute inset-0" />
+      {/* Shown until the tiles load: the whole state, where the map opens (not when it opens on a shared place). */}
+      {start ? null : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src="/map/leonida-preview.webp"
+          alt=""
+          aria-hidden
+          width={400}
+          height={558}
+          fetchPriority="high"
+          data-map-preview
+          data-hidden={tilesIn ? "" : undefined}
+          className="map-preview pointer-events-none absolute inset-0 z-[450] h-full w-full object-contain"
+        />
+      )}
+    </>
+  );
 }

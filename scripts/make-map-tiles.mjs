@@ -6,7 +6,7 @@
 //   node scripts/make-map-tiles.mjs path/to/Leonida_Map_Poster_Printable.jpg
 //
 // Writes public/map/tiles/{z}/{x}/{y}.webp (512px tiles, zoom 0-5; zoom 5 is
-// the poster at full size) and public/map/leonida-share.jpg. Coordinates in
+// the poster at full size), public/map/leonida-share.jpg and leonida-preview.webp. Coordinates in
 // lib/map-places.ts are fractions of the cropped map, so they survive a re-run.
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
@@ -69,5 +69,8 @@ await sharp(map, { limitInputPixels: false })
   .resize(1200, 630, { fit: "cover" })
   .jpeg({ quality: 82, mozjpeg: true })
   .toFile(path.join(out, "leonida-share.jpg"));
+
+// Quick preview shown while the map loads (the whole state, small).
+await sharp(map, { limitInputPixels: false }).resize({ width: 400 }).webp({ quality: 55, effort: 6 }).toFile(path.join(out, "leonida-preview.webp"));
 
 console.log(`${count} tiles written to public/map/tiles`);

@@ -1957,3 +1957,11 @@ html:has(.docked-window) .header-spacer {
   transform: scale(calc(var(--marker-scale) * 1.25));
   box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 0.35), 0 4px 14px rgb(0 0 0 / 0.6);
 }
+
+/* The map's quick preview fades out once the real tiles are in. */
+.map-preview {
+  transition: opacity var(--dur-slow) var(--ease-standard);
+}
+.map-preview[data-hidden] {
+  opacity: 0;
+}
