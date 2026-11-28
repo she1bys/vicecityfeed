@@ -131,3 +131,28 @@ test('“Flower In A Hurricane” by Justice is on the Album page, streamed from
   await expect(page.getByRole('heading', { level: 2, name: 'Flower In A Hurricane' })).toBeVisible();
   await expect(page.getByText('Justice on YouTube')).toBeVisible();
 });
+
+test('Leonida Radio: the songs are stations on a dial; tapping one tunes to it, and the dial follows your order', async ({ page }) => {
+  await open(page);
+  const dial = page.locator('[data-radio-dial]');
+  const stations = dial.getByRole('list', { name: 'Radio stations' }).getByRole('button');
+  await expect(stations).toHaveCount(7);
+  await expect(stations.first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Station 1 of 7')).toBeVisible();
+
+  // Tune to RHYNO: the dial, the list and the title follow.
+  await dial.locator('[data-radio-station="rhyno"]').click();
+  await expect(dial.locator('[data-radio-station="rhyno"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-album-track="rhyno"]')).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByRole('heading', { level: 2, name: 'RHYNO' })).toBeVisible();
+  await expect(page.getByText('Station 2 of 7')).toBeVisible();
+  // The needle turns to the station (transform only), and every station is a good size to tap.
+  const sizes = await stations.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
+  for (const size of sizes) expect(size).toBeGreaterThanOrEqual(44);
+
+  // Stations follow your own play order: move Sexy Magic to the top of the list.
+  await page.getByRole('button', { name: /^Move Sexy Magic, number 3 of/ }).focus();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect(stations.nth(0)).toHaveAttribute('data-radio-station', 'sexy-magic');
+});

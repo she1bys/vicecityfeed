@@ -12,6 +12,7 @@ import {
   type AlbumTrack,
 } from "@/lib/album";
 import { isDefaultAlbumOrder, setAlbumOrder, useAlbumOrder } from "@/lib/album-order";
+import { RadioDial } from "@/components/album/RadioDial";
 import { useDragReorder } from "@/lib/use-drag-reorder";
 
 type YTPlayer = {
@@ -251,6 +252,9 @@ export function AlbumPlayer() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
         <NowPlaying
           track={track}
+          order={order}
+          index={index}
+          onPick={(i) => selectTrack(i, true)}
           playing={playing}
           ready={ready}
           elapsed={elapsed}
@@ -276,6 +280,9 @@ export function AlbumPlayer() {
 
 function NowPlaying({
   track,
+  order,
+  index,
+  onPick,
   playing,
   ready,
   elapsed,
@@ -287,6 +294,9 @@ function NowPlaying({
   onSeek,
 }: {
   track: AlbumTrack;
+  order: AlbumTrack[];
+  index: number;
+  onPick: (index: number) => void;
   playing: boolean;
   ready: boolean;
   elapsed: number;
@@ -299,27 +309,12 @@ function NowPlaying({
 }) {
   return (
     <section className="rounded-2xl bg-surface p-4 md:p-5">
-      <div className="relative mx-auto aspect-square w-full max-w-[22rem] overflow-hidden rounded-xl bg-raised sm:max-w-none">
-        <Image
-          width={640}
-          height={640}
-          sizes="(min-width: 1024px) 22rem, (min-width: 640px) 40vw, 22rem"
-          priority
-          key={track.youtubeId}
-          src={albumCover(track.youtubeId)}
-          alt=""
-          className="album-art-swap absolute inset-0 size-full object-cover"
-        />
-        {playing ? (
-          <span className="album-eq pointer-events-none absolute right-3 bottom-3" aria-hidden>
-            <i />
-            <i />
-            <i />
-          </span>
-        ) : null}
-      </div>
-      <p className="mt-4 text-[11px] font-semibold tracking-[0.16em] text-white uppercase">
-        Now playing
+      <RadioDial order={order} current={track} playing={playing} onPick={onPick} />
+      <p className="mt-5 flex items-center justify-between gap-3 text-[11px] font-semibold tracking-[0.16em] text-white uppercase">
+        <span>Now playing</span>
+        <span className="text-white/70 tabular-nums">
+          Station {index + 1} of {order.length}
+        </span>
       </p>
       <h2 className="font-display mt-2 text-2xl leading-tight font-extrabold tracking-tight text-white md:text-3xl">
         {track.title}

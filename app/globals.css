@@ -2146,3 +2146,113 @@ html:has(.docked-window) .header-spacer {
   left: -9px;
   transform: scaleX(-1);
 }
+
+/* ---------------------------------------------------------------------------
+ * Leonida Radio (step 3): the Album's car-radio dial.
+ * Sizes use the dial's own width (container units), so it scales as one.
+ * ------------------------------------------------------------------------- */
+.radio-dial {
+  container-type: inline-size;
+}
+.radio-dial-face {
+  background: radial-gradient(circle at 50% 38%, #2a2632 0%, #141218 58%, #0a090c 100%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 10px 30px rgb(255 255 255 / 0.05), 0 18px 50px rgb(0 0 0 / 0.55);
+}
+/* The tuning scale: fine ticks on a band around the edge. */
+.radio-dial-ticks {
+  background: repeating-conic-gradient(from -0.4deg, rgb(255 255 255 / 0.5) 0deg 0.8deg, transparent 0.8deg 7.5deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 46.5%, #000 47% 49%, transparent 49.5%);
+  mask: radial-gradient(circle, transparent 0 46.5%, #000 47% 49%, transparent 49.5%);
+  opacity: 0.6;
+}
+.radio-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44cqw;
+  height: 44cqw;
+  margin: -22cqw 0 0 -22cqw;
+  border-radius: 9999px;
+  overflow: hidden;
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.9), 0 0 0 8px rgb(0 0 0 / 0.6), 0 10px 30px rgb(0 0 0 / 0.6);
+  z-index: 2;
+}
+/* Stations sit on a circle; the selected one is ringed in white. */
+.radio-station {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 17cqw;
+  height: 17cqw;
+  margin: -8.5cqw 0 0 -8.5cqw;
+  transform: rotate(var(--a)) translateY(-37cqw) rotate(calc(-1 * var(--a)));
+  z-index: 3;
+}
+.radio-station-button {
+  opacity: 0.72;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.25), 0 6px 16px rgb(0 0 0 / 0.5);
+  transition:
+    transform var(--dur) var(--ease-out),
+    opacity var(--dur) var(--ease-standard);
+}
+.radio-station-button:hover,
+.radio-station-button:focus-visible {
+  opacity: 1;
+  transform: scale(1.08);
+}
+.radio-station-button[aria-pressed="true"] {
+  opacity: 1;
+  transform: scale(1.14);
+  box-shadow: 0 0 0 3px #fff, 0 0 22px rgb(255 255 255 / 0.35), 0 6px 16px rgb(0 0 0 / 0.5);
+}
+/* The needle points from the middle to the station that is on. */
+.radio-needle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 30cqw;
+  margin: -30cqw 0 0 -1.5px;
+  border-radius: 9999px;
+  background: linear-gradient(to top, transparent 0%, #fff 70%);
+  transform-origin: 50% 100%;
+  transform: rotate(var(--a));
+  transition: transform 600ms var(--ease-spring);
+  z-index: 1;
+}
+/* Tuning in: a short burst of static over the cover (silent). */
+.radio-static {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-color: rgb(0 0 0 / 0.55);
+  animation: radio-static 650ms var(--ease-out) both;
+}
+@keyframes radio-static {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  30% {
+    opacity: 0.9;
+    transform: translate(-6%, 4%);
+  }
+  60% {
+    opacity: 0.5;
+    transform: translate(5%, -3%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .radio-static {
+    animation-duration: 1ms;
+  }
+  .radio-needle,
+  .radio-station-button {
+    transition: none;
+  }
+}
