@@ -97,7 +97,10 @@ function WireFeedInner({
             {storyCountLabel(filtered.length)}
           </p>
         </div>
-      ) : null}
+      ) : (
+        // No visible title (the home page): still a level-2 heading, so the cards' titles (h3) follow in order.
+        <h2 className="sr-only">Stories</h2>
+      )}
       <CategoryFilter active={category} onSelect={selectCategory} />
       {filtered.length === 0 ? (
         <div className="py-6">
