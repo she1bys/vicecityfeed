@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { isStoredImage } from "@/lib/stored-image";
 import type { CoverAccent, CoverScene } from "@/lib/types";
 
 type Palette = {
@@ -308,8 +310,21 @@ export function CoverArt({
       data-cover-scene={scene}
       data-cover-image={imageUrl ? "true" : undefined}
     >
-      {imageUrl ? (
-        // Uploaded covers are remote Storage URLs rendered as-is.
+      {isStoredImage(imageUrl) ? (
+        // Covers uploaded to our Storage: resized for each screen by next/image.
+        <Image
+          src={imageUrl}
+          alt=""
+          fill
+          // The lead story is wide; cards are a column of a 1-4 column grid.
+          sizes={lead ? "(min-width: 1280px) 1280px, 100vw" : "(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"}
+          quality={78}
+          preload={lead}
+          loading={lead ? "eager" : "lazy"}
+          className="object-cover"
+        />
+      ) : imageUrl ? (
+        // Any other address is shown as is.
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={imageUrl}
