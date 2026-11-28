@@ -61,7 +61,10 @@ function loadYoutubeApi() {
 
 export function AlbumPlayer() {
   const hostRef = useRef<HTMLDivElement>(null);
+  const deskRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
+  // A song picked before the player had loaded: play it once it is ready.
+  const playWhenReady = useRef(false);
   // Play order: the listener's own (drag to reorder), or the official one.
   const order = useAlbumOrder();
   const orderRef = useRef(order);
@@ -103,7 +106,10 @@ export function AlbumPlayer() {
     setElapsed(0);
     setDuration(song.durationSec ?? 0);
     const player = playerRef.current;
-    if (!player) return;
+    if (!player) {
+      playWhenReady.current = autoplay;
+      return;
+    }
     player.loadVideoById(song.youtubeId);
     if (!autoplay) player.pauseVideo();
   }, []);
@@ -117,12 +123,35 @@ export function AlbumPlayer() {
   useEffect(() => {
     let cancelled = false;
     let timer = 0;
+    let started = false;
 
-    loadYoutubeApi()
+    // YouTube's player is about 1 MB: it loads once the page has finished
+    // loading and the browser is idle, or as soon as you reach for the player,
+    // whichever comes first, so it never slows the page down.
+    const start = () => {
+      if (started || cancelled) return;
+      started = true;
+      loadPlayer();
+    };
+    const desk = deskRef.current;
+    const reach = ["pointerover", "pointerdown", "focusin"] as const;
+    for (const type of reach) desk?.addEventListener(type, start, { once: true, passive: true });
+    let idle: number | undefined;
+    let fallback: ReturnType<typeof setTimeout> | undefined;
+    const whenIdle = () => {
+      // Safari has no requestIdleCallback: a short wait instead.
+      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(start, { timeout: 3000 });
+      else fallback = setTimeout(start, 1500);
+    };
+    if (document.readyState === "complete") whenIdle();
+    else window.addEventListener("load", whenIdle, { once: true });
+
+    const loadPlayer = () => loadYoutubeApi()
       .then(() => {
         if (cancelled || !hostRef.current || !window.YT) return;
+        const first = orderRef.current.find((song) => song.id === currentRef.current) ?? orderRef.current[0];
         playerRef.current = new window.YT.Player(hostRef.current, {
-          videoId: orderRef.current[0].youtubeId,
+          videoId: first.youtubeId,
           width: "100%",
           height: "100%",
           playerVars: {
@@ -139,6 +168,10 @@ export function AlbumPlayer() {
             onReady: () => {
               if (cancelled) return;
               setReady(true);
+              if (playWhenReady.current) {
+                playWhenReady.current = false;
+                playerRef.current?.playVideo();
+              }
               const live = playerRef.current?.getDuration();
               if (live && live > 0) setDuration(live);
             },
@@ -183,6 +216,10 @@ export function AlbumPlayer() {
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      window.removeEventListener("load", whenIdle);
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      if (fallback !== undefined) clearTimeout(fallback);
+      for (const type of reach) desk?.removeEventListener(type, start);
       try {
         playerRef.current?.destroy();
       } catch {
@@ -210,7 +247,7 @@ export function AlbumPlayer() {
   const progress = duration > 0 ? Math.min(1, elapsed / duration) : 0;
 
   return (
-    <div className="album-desk">
+    <div ref={deskRef} className="album-desk">
       <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
         <NowPlaying
           track={track}
