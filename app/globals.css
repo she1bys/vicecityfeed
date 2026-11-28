@@ -403,16 +403,19 @@ button {
   transition-duration: var(--dur-fast);
 }
 
+/* Easy to grab (24px tall, 44px on phones) while the track still looks like
+   a 6px line: the colours are drawn as a strip through the middle. */
 .album-seek {
   appearance: none;
-  height: 6px;
+  height: 24px;
   border-radius: 999px;
   cursor: pointer;
   background: linear-gradient(
-    to right,
-    var(--vice-pink) var(--album-progress, 0%),
-    #1f1f1f var(--album-progress, 0%)
-  );
+      to right,
+      var(--vice-pink) var(--album-progress, 0%),
+      #1f1f1f var(--album-progress, 0%)
+    )
+    center / 100% 6px no-repeat;
 }
 
 .album-seek::-webkit-slider-runnable-track {
@@ -1050,8 +1053,8 @@ button {
       0 0 / 100% 100% no-repeat,
     url("/header-bg.jpg") center / cover no-repeat,
     #000;
-  -webkit-backdrop-filter: blur(18px) saturate(1.1);
-  backdrop-filter: blur(18px) saturate(1.1);
+  /* No backdrop blur: the header is opaque, so a blur never shows but would
+     still be redrawn on every scroll frame. */
   /* Black like the page, so the fade is the edge (kept so the header height stays the same). */
   border-bottom: 1px solid #000;
 }
@@ -1256,10 +1259,10 @@ html {
 }
 
 
+/* Nearly opaque instead of blurred: looks the same, and phones do not have
+   to blur the page under the bar on every scroll frame. */
 .mobile-tab-bar {
-  background: rgb(0 0 0 / 0.92);
-  -webkit-backdrop-filter: blur(18px) saturate(1.1);
-  backdrop-filter: blur(18px) saturate(1.1);
+  background: rgb(0 0 0 / 0.96);
   padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);

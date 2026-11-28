@@ -225,7 +225,7 @@ export function ChatComposer({
 
   return (
     <div
-      className="chat-composer relative border-t border-white/10 bg-black/90 px-2 pt-2 backdrop-blur-xl"
+      className="chat-composer relative border-t border-white/10 bg-black/95 px-2 pt-2"
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes("Files")) event.preventDefault();
       }}
