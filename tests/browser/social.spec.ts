@@ -46,9 +46,9 @@ test('phones: tab bar has Articles, Social, Search, Messages and Account', async
   await expect(tabs.getByRole('link')).toHaveText(['Articles', 'Snapmatic', 'Messages', 'Sign in']);
   await expect(tabs.getByRole('button', { name: 'Search' })).toBeVisible();
   await expect(tabs.getByRole('link', { name: 'Snapmatic' })).toHaveAttribute('aria-current', 'page');
-  // Saved stories moved into the menu on phones.
+  // Saved stories is an app on the phone home screen (the menu button on phones).
   await page.getByRole('button', { name: 'Open menu' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Saved stories' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Phone' }).getByRole('link', { name: 'Saved' })).toHaveAttribute('href', '/saved/');
 });
 
 test('post cards show author, time, staff badge, replies and likes (demo data)', async ({ page }) => {

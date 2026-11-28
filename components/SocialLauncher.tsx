@@ -1,13 +1,33 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Bookmark, Menu, X } from "lucide-react";
 import { SocialGlyph } from "@/components/SocialGlyph";
 import { headerButtonClass } from "@/components/pills";
+import { PhoneHome } from "@/components/phone/PhoneHome";
 import { isLiveSocialHref, SOCIAL_LINKS } from "@/lib/site";
 
+const PHONE_QUERY = "(max-width: 767px)";
+const watchPhone = (listener: () => void) => {
+  const query = window.matchMedia(PHONE_QUERY);
+  query.addEventListener("change", listener);
+  return () => query.removeEventListener("change", listener);
+};
+const isPhoneWidth = () => window.matchMedia(PHONE_QUERY).matches;
+
+/**
+ * The header's menu button. Phones: it opens the phone home screen (apps).
+ * Wider screens: a small menu with Saved stories and the social links.
+ */
 export function SocialLauncher() {
+  const isPhone = useSyncExternalStore(watchPhone, isPhoneWidth, () => false);
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const closePhone = useCallback(() => {
+    setPhoneOpen(false);
+    buttonRef.current?.focus();
+  }, []);
   const [open, setOpen] = useState(false);
   // How far the menu moves sideways from dead centre to stay on screen.
   const [shift, setShift] = useState(0);
@@ -71,16 +91,17 @@ export function SocialLauncher() {
       data-social-open={open ? "true" : "false"}
     >
       <button
+        ref={buttonRef}
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => (isPhone ? setPhoneOpen(true) : setOpen((value) => !value))}
         className={
           open
             ? "social-close tap-press inline-flex size-11 items-center md:size-10 justify-center rounded-full bg-vice-pink text-accent-ink shadow-[0_0_12px_rgb(var(--accent-rgb)/0.65),0_0_28px_rgb(var(--accent-rgb)/0.4),0_0_48px_rgb(var(--accent-rgb)/0.2)] transition-transform duration-300 ease-out"
             : headerButtonClass("size-11 md:size-10")
         }
-        aria-expanded={open}
-        aria-haspopup="menu"
-        aria-controls={menuId}
+        aria-expanded={isPhone ? phoneOpen : open}
+        aria-haspopup={isPhone ? "dialog" : "menu"}
+        aria-controls={isPhone ? undefined : menuId}
         aria-label={open ? "Close menu" : "Open menu"}
       >
         <span className="relative size-4">
@@ -165,6 +186,7 @@ export function SocialLauncher() {
           );
         })}
       </ul>
+      <PhoneHome open={phoneOpen} onClose={closePhone} />
     </div>
   );
 }

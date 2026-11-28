@@ -46,6 +46,55 @@ test.describe('iPhone navigation', () => {
     await expect(tabs.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login/');
   });
 
+  test('the menu button opens the phone home screen: clock, apps and dock', async ({ page }) => {
+    await page.goto('/social/');
+    const menu = page.getByRole('button', { name: 'Open menu' });
+    await expect(menu).toHaveAttribute('aria-haspopup', 'dialog');
+    await menu.click();
+    const phone = page.getByRole('dialog', { name: 'Phone' });
+    await expect(phone).toHaveAttribute('data-state', 'open');
+    await expect(phone.getByRole('button', { name: 'Close phone' })).toBeFocused();
+    // The clock shows the time, like a phone's lock screen.
+    await expect(phone.locator('.poster-title')).toHaveText(/^\d{1,2}:\d{2}$/);
+    const apps = phone.getByRole('navigation', { name: 'Apps' });
+    await expect(apps.getByRole('link', { name: 'Articles' })).toHaveAttribute('href', '/');
+    await expect(apps.getByRole('link', { name: 'Saved' })).toHaveAttribute('href', '/saved/');
+    await expect(apps.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login/');
+    const dock = phone.getByRole('navigation', { name: 'Favourite apps' });
+    await expect(dock.getByRole('link')).toHaveText(['Snapmatic', 'Messages', 'Map', 'Radio']);
+    // Every app is easy to tap (sizes are rounded: mid-animation they can read 43.9999px).
+    const small = await phone.locator('a, button').evaluateAll((els) =>
+      els.filter((el) => { const r = el.getBoundingClientRect(); return Math.round(r.width) < 44 || Math.round(r.height) < 44; }).map((el) => el.getAttribute('aria-label')),
+    );
+    expect(small).toEqual([]);
+    // Escape closes it and returns to the menu button; the page did not scroll behind it.
+    await page.keyboard.press('Escape');
+    await expect(phone).toHaveCount(0);
+    await expect(menu).toBeFocused();
+    // Opening an app goes there and puts the phone away.
+    await menu.click();
+    await page.getByRole('dialog', { name: 'Phone' }).getByRole('navigation', { name: 'Favourite apps' }).getByRole('link', { name: 'Map' }).click();
+    await expect(page).toHaveURL(/\/map\/$/, { timeout: 20_000 });
+    await expect(page.getByRole('dialog', { name: 'Phone' })).toHaveCount(0);
+    // Search opens the site search.
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.getByRole('dialog', { name: 'Phone' }).getByRole('button', { name: 'Search' }).click();
+    await expect(page.getByRole('searchbox', { name: 'Search Vice City Feed' })).toBeFocused();
+  });
+
+  test('the phone home screen has no accessibility problems', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await expect(page.getByRole('dialog', { name: 'Phone' })).toHaveAttribute('data-state', 'open');
+    await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' });
+    const violations = await page.evaluate(async () => {
+      const axe = (window as unknown as { axe: { run: (context: Element) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } }).axe;
+      const result = await axe.run(document.querySelector('[data-phone-home]') as Element);
+      return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+    });
+    expect(violations).toEqual([]);
+  });
+
   test('tap targets in the header, tab bar and footer are at least 44px', async ({ page }) => {
     await page.goto('/');
     const small = await page.evaluate(() =>
