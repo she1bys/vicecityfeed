@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BellOff, CheckCheck, Search, SquarePen, X } from "lucide-react";
+import { BellOff, CheckCheck, MessageCircle, Search, SquarePen, X } from "lucide-react";
+import { AppIcon } from "@/components/phone/AppIcon";
 import { Avatar } from "@/components/account/Avatar";
 import { NewMessageDialog } from "@/components/messages/NewMessageDialog";
 import { PullToRefresh } from "@/components/PullToRefresh";
@@ -141,11 +142,15 @@ export function InboxList({ entries: serverEntries, variant }: { entries: InboxR
     <div className="flex min-h-0 w-full flex-1 flex-col">
       {variant === "page" ? <PullToRefresh /> : null}
       <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-        <div className="min-w-0">
-          <Heading className="font-display text-2xl font-extrabold tracking-tight text-white md:text-[1.7rem]">Messages</Heading>
-          <p className="text-sm text-white/65">
-            {unreadTotal ? `${unreadTotal} unread ${unreadTotal === 1 ? "conversation" : "conversations"}` : "Private conversations with members"}
-          </p>
+        <div className="flex min-w-0 items-center gap-3">
+          {/* Phones: the Messages app's icon, like the phone's texts app. */}
+          <AppIcon Icon={MessageCircle} size="sm" className="md:hidden" />
+          <div className="min-w-0">
+            <Heading className="font-display text-2xl font-extrabold tracking-tight text-white md:text-[1.7rem]">Messages</Heading>
+            <p className="text-sm text-white/65">
+              {unreadTotal ? `${unreadTotal} unread ${unreadTotal === 1 ? "conversation" : "conversations"}` : "Private conversations with members"}
+            </p>
+          </div>
         </div>
         <button
           type="button"

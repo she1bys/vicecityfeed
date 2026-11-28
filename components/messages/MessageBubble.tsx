@@ -273,6 +273,8 @@ function MessageBubbleImpl({
                 <p className="px-1 text-[2.75rem] leading-[1.15] select-none">{text}</p>
               ) : (
                 <p
+                  // The last bubble of a group has a tail, like texts on a phone.
+                  data-tail={groupEnd ? (mine ? "mine" : "theirs") : undefined}
                   className={`message-text rounded-[1.35rem] px-3.5 py-2 text-[15.5px] leading-[1.38] break-words whitespace-pre-wrap ${bubble} ${corner}`}
                 >
                   {linkify(message.body).map((part, index) =>

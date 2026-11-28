@@ -1029,7 +1029,7 @@ export function ChatScreen({
   });
 
   return (
-    <section ref={screenRef} className="chat-screen relative flex w-full flex-col bg-black" aria-label={`Conversation with ${other.displayName}`}>
+    <section ref={screenRef} className="chat-screen chat-wallpaper relative flex w-full flex-col" aria-label={`Conversation with ${other.displayName}`}>
       <header className="chat-top flex shrink-0 items-center gap-1 border-b border-white/10 bg-black/95 px-1.5 py-1.5">
         <Link
           href="/social/messages/"

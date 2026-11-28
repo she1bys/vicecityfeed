@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, Bookmark, Hash, Search } from "lucide-react";
+import { ArrowLeft, Bookmark, Hash, Search, UsersRound } from "lucide-react";
+import { AppIcon } from "@/components/phone/AppIcon";
 import { NotificationsBell } from "@/components/notifications/NotificationsBell";
 import { AVATARS, avatarSrc } from "@/lib/avatars";
 import Image from "next/image";
@@ -43,7 +44,11 @@ export function SocialHeader({ feed, signedIn, memberCount, tag }: SocialHeaderP
     <div className="border-b border-white/10">
       <div className="social-hero relative overflow-hidden px-4 pt-6 pb-5 sm:px-5">
         <div className="flex items-start justify-between gap-3">
-          <h1 className="poster-title text-white text-[2.6rem] md:text-5xl">Snapmatic</h1>
+          <div className="flex min-w-0 items-center gap-3">
+            {/* Phones: the Snapmatic app's icon, as on the phone's home screen. */}
+            <AppIcon Icon={UsersRound} size="sm" className="md:hidden" />
+            <h1 className="poster-title text-white text-[2.6rem] md:text-5xl">Snapmatic</h1>
+          </div>
           <div className="-mt-1 -mr-2 flex items-center">
             <Link href="/social/search/" aria-label="Search Snapmatic" className={iconButton}>
               <Search aria-hidden className="size-[18px]" />
