@@ -1,6 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { locationRowSchema, pinRowSchema, suggestionRowSchema, type MapLocation, type MapPin, type MapSuggestion } from "./map";
+import type { MapLocation, MapPin, MapSuggestion } from "./map";
+import { locationRowSchema, pinRowSchema, suggestionRowSchema } from "./map-schemas";
 import { getCurrentProfile } from "./profiles";
 import { createServerSupabase, getAnonServerSupabase } from "./supabase-server";
 

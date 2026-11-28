@@ -2,18 +2,8 @@
 
 import { updateTag } from "next/cache";
 import { z } from "zod";
-import {
-  locationInputSchema,
-  locationKeySchema,
-  MAX_PINS,
-  MAX_WAITING_SUGGESTIONS,
-  pinInputSchema,
-  suggestionInputSchema,
-  type CategoryId,
-  type MapLocation,
-  type MapPin,
-  type MapSuggestion,
-} from "@/lib/map";
+import { MAX_PINS, MAX_WAITING_SUGGESTIONS, type CategoryId, type MapLocation, type MapPin, type MapSuggestion } from "@/lib/map";
+import { locationInputSchema, locationKeySchema, pinInputSchema, suggestionInputSchema } from "@/lib/map-schemas";
 import { MAP_LOCATIONS_TAG } from "@/lib/map-server";
 import { getCurrentProfile, getCurrentUser } from "@/lib/profiles";
 import { createServerSupabase } from "@/lib/supabase-server";

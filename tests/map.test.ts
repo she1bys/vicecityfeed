@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CATEGORY_IDS, LOCATION_KEY_PATTERN, locationInputSchema, matchesSearch, MAP_IMAGE, pinInputSchema, suggestionInputSchema } from "../lib/map";
+import { CATEGORY_IDS, LOCATION_KEY_PATTERN, matchesSearch, MAP_IMAGE } from "../lib/map";
+import { locationInputSchema, pinInputSchema, suggestionInputSchema } from "../lib/map-schemas";
 import { OFFICIAL_PLACES } from "../lib/map-places";
 import { hidesFooter, sectionHome, sectionName } from "../lib/sections";
 import { isNavActive, NAV_ITEMS } from "../lib/site";

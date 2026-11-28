@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 /**
  * The Leonida map: Rockstar's official map, cut into tiles by
  * scripts/make-map-tiles.mjs. Positions are fractions of the map (0-1 from the
@@ -111,38 +109,6 @@ export type MapPin = { id: string; title: string; note: string; x: number; y: nu
 export const LOCATION_KEY_PATTERN = /^(rs-[a-z0-9-]{1,60}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 export const MAX_PINS = 200;
 
-const fraction = z.number().min(0).max(1);
-const text = (max: number) => z.string().trim().max(max).transform((value) => value.replace(/\s+/g, " "));
-
-export const locationKeySchema = z.string().regex(LOCATION_KEY_PATTERN);
-export const pinInputSchema = z.object({
-  id: z.uuid().optional(),
-  title: text(60).pipe(z.string().min(1, "Give the pin a name.")),
-  note: text(280),
-  x: fraction,
-  y: fraction,
-});
-export const locationInputSchema = z.object({
-  id: z.uuid().optional(),
-  category: z.enum(CATEGORY_IDS),
-  title: text(80).pipe(z.string().min(1, "Give the place a name.")),
-  description: text(500),
-  x: fraction,
-  y: fraction,
-});
-export type PinInput = z.input<typeof pinInputSchema>;
-export type LocationInput = z.input<typeof locationInputSchema>;
-
-/** Rows read back from the database (anything malformed is skipped). */
-export const locationRowSchema = z.object({
-  id: z.string(),
-  category: z.enum(CATEGORY_IDS),
-  title: z.string(),
-  description: z.string().nullable(),
-  x: z.number(),
-  y: z.number(),
-});
-export const pinRowSchema = z.object({ id: z.string(), title: z.string(), note: z.string().nullable(), x: z.number(), y: z.number() });
 
 /** Case- and accent-insensitive search over names, descriptions and categories. */
 export function matchesSearch(location: Pick<MapLocation, "title" | "description" | "category">, query: string): boolean {
@@ -168,6 +134,3 @@ export type MapSuggestion = {
 };
 
 export const MAX_WAITING_SUGGESTIONS = 20;
-export const suggestionInputSchema = locationInputSchema.omit({ id: true });
-export type SuggestionInput = z.input<typeof suggestionInputSchema>;
-export const suggestionRowSchema = locationRowSchema.extend({ user_id: z.string() });

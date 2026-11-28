@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { z } from "zod";
+// Zod Mini: the same checks, without shipping all of Zod to the browser.
+import * as z from "zod/mini";
 import { CATEGORY_IDS, type CategoryId } from "./map";
 import { createStore } from "./local-store";
 
@@ -17,7 +18,10 @@ export type MapPrefs = {
 const DEFAULT_PREFS: MapPrefs = { hidden: [], hideFound: false, collapsed: false };
 
 const prefsSchema = z.object({
-  hidden: z.array(z.string()).max(100).transform((ids) => ids.filter((id): id is CategoryId | "pin" => id === "pin" || (CATEGORY_IDS as string[]).includes(id))),
+  hidden: z.pipe(
+    z.array(z.string()).check(z.maxLength(100)),
+    z.transform((ids) => ids.filter((id): id is CategoryId | "pin" => id === "pin" || (CATEGORY_IDS as string[]).includes(id))),
+  ),
   hideFound: z.boolean(),
   collapsed: z.boolean(),
 });

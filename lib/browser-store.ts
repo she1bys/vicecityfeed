@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { z } from "zod";
+// Zod Mini: the same checks, without shipping all of Zod to the browser.
+import * as z from "zod/mini";
 import type { SavedSession } from "./browser-tabs";
 import { createStore } from "./local-store";
 
@@ -11,28 +12,32 @@ import { createStore } from "./local-store";
  * checked with Zod, so edited or outdated data cannot break the page.
  */
 
-const webAddress = z
-  .string()
-  .max(2000)
-  .refine((value) => /^https?:\/\//i.test(value) && URL.canParse(value));
+const webAddress = z.string().check(
+  z.maxLength(2000),
+  z.refine((value) => /^https?:\/\//i.test(value) && URL.canParse(value)),
+);
+const searchText = z.string().check(z.minLength(1), z.maxLength(120));
+const titleText = z.string().check(z.maxLength(300));
 
 const placeSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("search"), query: z.string().min(1).max(120), at: z.number() }),
-  z.object({ kind: z.literal("page"), url: webAddress, title: z.string().max(300), at: z.number() }),
+  z.object({ kind: z.literal("search"), query: searchText, at: z.number() }),
+  z.object({ kind: z.literal("page"), url: webAddress, title: titleText, at: z.number() }),
 ]);
 /** A search or a page, with when it was saved or visited. */
 export type Place = z.infer<typeof placeSchema>;
 
 const entrySchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("start") }),
-  z.object({ kind: z.literal("search"), query: z.string().min(1).max(120) }),
-  z.object({ kind: z.literal("page"), url: webAddress, title: z.string().max(300) }),
+  z.object({ kind: z.literal("search"), query: searchText }),
+  z.object({ kind: z.literal("page"), url: webAddress, title: titleText }),
   z.object({ kind: z.literal("bookmarks") }),
   z.object({ kind: z.literal("history") }),
 ]);
 const sessionSchema = z.object({
-  tabs: z.array(z.object({ entries: z.array(entrySchema).min(1).max(50), index: z.number().int().min(0) })).min(1).max(8),
-  active: z.number().int().min(0),
+  tabs: z
+    .array(z.object({ entries: z.array(entrySchema).check(z.minLength(1), z.maxLength(50)), index: z.int().check(z.gte(0)) }))
+    .check(z.minLength(1), z.maxLength(8)),
+  active: z.int().check(z.gte(0)),
 });
 
 /** A search or a page, before it is given a time. */
