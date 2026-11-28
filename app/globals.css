@@ -2256,3 +2256,36 @@ html:has(.docked-window) .header-spacer {
     transition: none;
   }
 }
+
+/* Loading screen (slow page changes): art, a tip and a spinner. */
+.loading-art {
+  object-position: 50% 0%;
+}
+@media (min-width: 768px) {
+  .loading-art {
+    object-position: 70% 40%;
+  }
+}
+.loading-shade {
+  background:
+    linear-gradient(to top, #000 0%, rgb(0 0 0 / 0.75) 22%, rgb(0 0 0 / 0.1) 50%, transparent 65%),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.35) 0%, transparent 20%);
+}
+.loading-spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 3px solid rgb(255 255 255 / 0.22);
+  border-top-color: #fff;
+  animation: loading-spin 900ms linear infinite;
+}
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner {
+    animation-duration: 2.4s;
+  }
+}
