@@ -29,6 +29,15 @@ const display = localFont({
   display: "swap",
 });
 
+// Poster headings (Leonida style): Anton, a tall condensed display face.
+const poster = localFont({
+  src: "./fonts/anton.woff2",
+  weight: "400",
+  variable: "--font-poster-face",
+  display: "swap",
+  fallback: ["Impact", "Haettenschweiler", "Arial Narrow Bold", "sans-serif"],
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
@@ -121,7 +130,7 @@ export default function RootLayout({
     // instead of gliding up from where you were.
     <html
       lang="en"
-      className={`${body.variable} ${display.variable} h-full antialiased`}
+      className={`${body.variable} ${display.variable} ${poster.variable} h-full antialiased`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >

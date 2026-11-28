@@ -161,6 +161,7 @@ dialog.motion-dialog-fade[data-closing="true"] {
   --color-line: var(--line);
   --font-sans: var(--font-body);
   --font-display: var(--font-headline), ui-sans-serif, system-ui, sans-serif;
+  --font-poster: var(--font-poster-face), Impact, "Arial Narrow", sans-serif;
 }
 
 /*
@@ -1964,4 +1965,131 @@ html:has(.docked-window) .header-spacer {
 }
 .map-preview[data-hidden] {
   opacity: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * Leonida style: white poster headings, the home page's opening scene,
+ * postcards and the Snapmatic banner.
+ * ------------------------------------------------------------------------- */
+
+/* Tall condensed capitals, like the game's posters. */
+.poster-title {
+  font-family: var(--font-poster);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 0.92;
+}
+/* A short white bar under section titles. */
+.title-rule {
+  display: block;
+  width: 4.5rem;
+  height: 4px;
+  border-radius: 999px;
+  background: #fff;
+}
+.leonida-kicker {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.85);
+}
+
+/* Home: the opening scene. The art fades in, the shade keeps the text
+   readable, and the bottom melts into the black page. */
+.leonida-hero {
+  min-height: max(32rem, calc(100svh - var(--header-total-max, 10rem) - 5.5rem));
+  background: linear-gradient(180deg, #6d4bb0 0%, #e2709a 55%, #f6a55f 100%);
+}
+@media (min-width: 768px) {
+  .leonida-hero {
+    min-height: clamp(34rem, calc(100svh - var(--header-total-max, 10rem)), 54rem);
+  }
+}
+.leonida-hero-art {
+  object-position: 50% 0%;
+  animation: leonida-fade 900ms var(--ease-out) both;
+}
+@media (min-width: 768px) {
+  .leonida-hero-art {
+    object-position: 72% 40%;
+  }
+}
+@keyframes leonida-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.leonida-hero-shade {
+  background:
+    linear-gradient(to top, #000 0%, rgb(0 0 0 / 0.86) 30%, rgb(0 0 0 / 0.3) 50%, transparent 62%),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.4) 0%, transparent 14%);
+}
+@media (min-width: 768px) {
+  .leonida-hero-shade {
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.82) 0%, rgb(0 0 0 / 0.55) 30%, rgb(0 0 0 / 0.08) 56%, transparent 70%),
+      linear-gradient(to top, #000 0%, transparent 26%),
+      linear-gradient(to bottom, rgb(0 0 0 / 0.4) 0%, transparent 16%);
+  }
+}
+/* Faint TV scan lines over the art. */
+.leonida-hero-lines {
+  opacity: 0.1;
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.55) 0 1px, transparent 1px 3px);
+}
+@media (min-width: 768px) {
+  .leonida-hero-lines {
+    opacity: 0.22;
+  }
+}
+
+/* Postcards (Explore Leonida) and the Snapmatic banner lift a little and glow. */
+.postcard-card {
+  transition: transform var(--dur) var(--ease-out);
+}
+.postcard-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.45), 0 18px 50px rgb(var(--accent-rgb) / 0.25);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease-standard);
+}
+.postcard-card:hover,
+.postcard-card:focus-visible {
+  transform: translateY(-4px);
+}
+.postcard-card:hover::after,
+.postcard-card:focus-visible::after {
+  opacity: 1;
+}
+.postcard-art {
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+.postcard-card:hover .postcard-art {
+  transform: scale(1.05);
+}
+
+/* The footer starts with a thin line. */
+.site-footer-line {
+  height: 1px;
+  background: rgb(255 255 255 / 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leonida-hero-art {
+    animation: none;
+  }
+  .postcard-card:hover,
+  .postcard-card:focus-visible,
+  .postcard-card:hover .postcard-art {
+    transform: none;
+  }
 }

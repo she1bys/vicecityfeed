@@ -95,6 +95,15 @@ Map & Cover Art Poster", printable version, from rockstargames.com/VI/media).
   reads, staff write), `map_found`, `map_pins` and `map_suggestions` (each
   member only their own; staff review suggestions).
 
+## Artwork and fonts
+
+- `public/art/` holds official Grand Theft Auto VI artwork from Rockstar's
+  free downloads (rockstargames.com/VI/media, "Artwork & Wallpapers"): the
+  home page's opening scene, the six "Visit Leonida" postcards and the
+  Snapmatic banner, resized for the web and credited "Art © Rockstar Games".
+- Poster headings use Anton (`app/fonts/anton.woff2`, SIL Open Font License,
+  see `app/fonts/anton-LICENSE`) through the `poster-title` class.
+
 ## Avatars
 
 Members pick one of the preset avatars in `public/avatars/` (listed in

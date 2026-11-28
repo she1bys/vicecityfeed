@@ -43,7 +43,7 @@ export function SocialHeader({ feed, signedIn, memberCount, tag }: SocialHeaderP
     <div className="border-b border-white/10">
       <div className="social-hero relative overflow-hidden px-4 pt-6 pb-5 sm:px-5">
         <div className="flex items-start justify-between gap-3">
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-white md:text-4xl">Snapmatic</h1>
+          <h1 className="poster-title text-white text-[2.6rem] md:text-5xl">Snapmatic</h1>
           <div className="-mt-1 -mr-2 flex items-center">
             <Link href="/social/search/" aria-label="Search Snapmatic" className={iconButton}>
               <Search aria-hidden className="size-[18px]" />
