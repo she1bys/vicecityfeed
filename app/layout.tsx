@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { Suspense } from "react";
 import { preload } from "react-dom";
 import { HydrationMarker } from "@/components/HydrationMarker";
+import { AchievementBanner } from "@/components/reputation/AchievementBanner";
 import { MessageNotifier } from "@/components/MessageNotifier";
 import { PresenceTracker } from "@/components/PresenceTracker";
 import { NavigationProgress } from "@/components/NavigationProgress";
@@ -152,6 +153,7 @@ export default function RootLayout({
         <HydrationMarker />
         <PresenceTracker />
         <MessageNotifier />
+        <AchievementBanner />
         <NavigationProgress />
         <OfflineBanner />
         <Suspense fallback={null}>

@@ -9,6 +9,7 @@ import { MapPanel, ProgressCard, type Counts } from "@/components/map/MapPanel";
 import { PlaceCard, PlaceEditor, SignInCard, SuggestionCard, type Draft } from "@/components/map/PlaceCard";
 import { CATEGORY_IDS, matchesSearch, type CategoryId, type MapLocation, type MapPin, type MapSuggestion } from "@/lib/map";
 import { updateMapPrefs, useMapPrefs } from "@/lib/map-prefs";
+import { notifyProgress } from "@/lib/progress-events";
 import { usePresence, usePresentValue } from "@/lib/use-presence";
 
 type Viewer = { staff: boolean; found: string[]; pins: MapPin[]; suggestions: MapSuggestion[] } | null;
@@ -193,6 +194,8 @@ export function MapApp({ places, viewer, focus }: { places: MapLocation[]; viewe
     if (!result.ok) {
       apply(!next);
       setNotice(result.error);
+    } else if (next) {
+      notifyProgress();
     }
   }
 

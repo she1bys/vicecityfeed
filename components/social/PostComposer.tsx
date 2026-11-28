@@ -8,6 +8,7 @@ import { Avatar } from "@/components/account/Avatar";
 import { POLL_DAYS, POLL_OPTION_MAX, POST_IMAGE_BYTES, POST_IMAGE_MAX, POST_MAX_LENGTH } from "@/lib/limits";
 import { AttachedImages } from "@/components/social/AttachedImages";
 import { prepareImage, type PreparedImage } from "@/components/social/prepare-image";
+import { expectProgress, notifyProgress } from "@/lib/progress-events";
 import { useAccount } from "@/lib/use-account";
 
 const initial: PostFormState = { status: "idle" };
@@ -131,6 +132,7 @@ export function PostComposer({
       for (const option of poll.options.filter((o, i) => i < 2 || o.trim())) formData.append("pollOption", option);
       formData.append("pollDays", String(poll.days));
     }
+    if (redirectToSocial) expectProgress();
     action(formData);
   }
 
@@ -159,6 +161,11 @@ export function PostComposer({
       }
     }
   }
+
+  // A new post can earn a badge or a level.
+  useEffect(() => {
+    if (state.status === "posted") notifyProgress();
+  }, [state]);
 
   // Grow with the text, like X.
   useEffect(() => {

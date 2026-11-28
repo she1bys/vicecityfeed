@@ -2289,3 +2289,61 @@ html:has(.docked-window) .header-spacer {
     animation-duration: 2.4s;
   }
 }
+
+/* Achievement banner (step 4): a band crosses the screen, then the medal and name land. */
+.achievement-band {
+  animation: achievement-band 520ms var(--ease-out) both;
+  transform-origin: center;
+  transition: opacity 350ms var(--ease-in), transform 350ms var(--ease-in);
+}
+.achievement-band[data-state="out"] {
+  opacity: 0;
+  transform: scaleY(0.4);
+}
+.achievement-medal {
+  animation: achievement-medal 620ms var(--ease-spring) 180ms both;
+}
+.achievement-text {
+  animation: achievement-text 520ms var(--ease-out) 240ms both;
+}
+@keyframes achievement-band {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+@keyframes achievement-medal {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-20deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+@keyframes achievement-text {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .achievement-band,
+  .achievement-medal,
+  .achievement-text {
+    animation: none;
+    transition: none;
+  }
+  .achievement-band[data-state="out"] {
+    transform: none;
+  }
+}
