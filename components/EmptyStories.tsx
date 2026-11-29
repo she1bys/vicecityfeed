@@ -33,12 +33,13 @@ export function EmptyFeed() {
           Editorial · Live desk
         </p>
       </div>
-      <h1
+      {/* The page's H1 is the opening scene ("Welcome to Leonida"). */}
+      <h2
         id="hero-heading"
         className="font-display mt-3 text-[2.1rem] leading-[1.05] font-extrabold tracking-tight text-white md:text-5xl lg:text-6xl"
       >
         Articles
-      </h1>
+      </h2>
       <p className="mt-4 max-w-2xl text-lg leading-snug font-bold text-white md:text-xl">
         Stories from the Vice City Feed staff land here.
       </p>

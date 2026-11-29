@@ -902,7 +902,7 @@ test.describe('no jumping while pages load', () => {
     await bar.getByRole('link', { name: 'Snapmatic' }).click();
     await expect(bar.getByRole('link', { name: 'Snapmatic' })).toHaveAttribute('aria-current', 'page', { timeout: 500 });
     // The current page stays in place (no skeleton swap) until the new one is ready.
-    await expect(page.getByRole('heading', { level: 1, name: 'Articles' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Leonida' })).toBeVisible();
     await expect(page.locator('.skeleton')).toHaveCount(0);
     await expect(page).toHaveURL(/\/social\/$/, { timeout: 10_000 });
   });
