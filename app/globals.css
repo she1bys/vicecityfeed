@@ -2009,11 +2009,26 @@ html:has(.docked-window) .header-spacer {
 }
 .leonida-hero-art {
   object-position: 50% 0%;
-  animation: leonida-fade 900ms var(--ease-out) both;
+  /* Fade in, then a slow camera tilt, like a game's title screen. The art is
+     taller than the scene and only moves up and down, so it never spills
+     sideways. */
+  top: -5%;
+  height: 110%;
+  animation:
+    leonida-fade 900ms var(--ease-out) both,
+    leonida-tilt 28s var(--ease-standard) 900ms infinite alternate;
 }
 @media (min-width: 768px) {
   .leonida-hero-art {
     object-position: 72% 40%;
+  }
+}
+@keyframes leonida-tilt {
+  from {
+    transform: translateY(-3.5%);
+  }
+  to {
+    transform: translateY(3.5%);
   }
 }
 @keyframes leonida-fade {

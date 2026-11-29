@@ -137,3 +137,21 @@ test('a new post that takes you to the next level pops up straight away', async 
   await page.locator('#compose').getByRole('button', { name: 'Post', exact: true }).click();
   await expect(banner(page)).toHaveAttribute('data-achievement', 'level-2', { timeout: 15_000 });
 });
+
+test('the home page shows your map progress and level', async ({ page }) => {
+  await found(page, TOWNS.slice(0, 4));
+  await page.goto('/');
+  const progress = page.getByRole('region', { name: 'Your progress' });
+  await expect(progress).toBeVisible({ timeout: 20_000 });
+  const map = progress.locator('[data-progress-map]');
+  await expect(map).toContainText('4');
+  await expect(map).toContainText('of 31 places found');
+  await expect(map.getByRole('progressbar', { name: 'Places found on the Map' })).toHaveAttribute('aria-valuenow', '4');
+  await expect(map).toHaveAttribute('href', '/map/');
+  // 1 post (10) + 4 places (12) = 22 rep.
+  const level = progress.locator('[data-progress-level]');
+  await expect(level).toContainText('Level 1');
+  await expect(level).toContainText('22 rep · 28 to level 2');
+  await expect(level).toHaveAttribute('href', '/u/shelbys/#profile-reputation');
+  await expect(page.getByRole('region', { name: 'Make your mark' })).toHaveCount(0);
+});

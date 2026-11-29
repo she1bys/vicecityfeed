@@ -169,6 +169,36 @@ export async function getTimeline(options: {
   return page(data as PostRow[] | null);
 }
 
+/**
+ * Home page: the most-liked posts of the last week (newest first on a tie),
+ * or the newest posts when the week has been quiet.
+ */
+export async function getTrendingPosts(limit = 3): Promise<SocialPost[]> {
+  const supabase = getAnonServerSupabase();
+  const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const { data, error } = await supabase
+    .from("post_feed")
+    .select("*")
+    .is("reply_to", null)
+    .gte("created_at", since)
+    .order("like_count", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) return previewPosts()?.slice(0, limit) ?? [];
+  const rows = (data ?? []) as PostRow[];
+  if (rows.length >= limit) return rows.map(toPost);
+  // A quiet week: fill up with the newest posts.
+  const { data: newest } = await supabase
+    .from("post_feed")
+    .select("*")
+    .is("reply_to", null)
+    .order("created_at", { ascending: false })
+    .limit(limit * 2);
+  const seen = new Set(rows.map((row) => row.id));
+  const extra = ((newest ?? []) as PostRow[]).filter((row) => !seen.has(row.id));
+  return [...rows, ...extra].slice(0, limit).map(toPost);
+}
+
 /** One post (cached per request: the page and its share details share it). */
 export const getPost = cache(async function getPost(id: string): Promise<SocialPost | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;

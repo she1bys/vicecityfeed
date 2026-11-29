@@ -32,7 +32,7 @@ export function LeonidaHero() {
         <source media="(min-width: 768px)" srcSet={wideSrcSet} />
         <source srcSet={tallSrcSet} />
         {/* eslint-disable-next-line jsx-a11y/alt-text -- alt comes from getImageProps */}
-        <img {...image} className="leonida-hero-art absolute inset-0 -z-10 h-full w-full object-cover" />
+        <img {...image} className="leonida-hero-art absolute inset-x-0 -z-10 w-full object-cover" />
       </picture>
       <div aria-hidden className="leonida-hero-shade absolute inset-0 -z-10" />
       <div aria-hidden className="leonida-hero-lines absolute inset-0 -z-10" />
