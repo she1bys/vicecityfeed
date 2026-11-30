@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { getImageProps } from "next/image";
 import { ArrowDown, Map as MapIcon, UsersRound } from "lucide-react";
-import wideArt from "@/public/art/leonida-sunset.jpg";
-import tallArt from "@/public/art/leonida-sunset-phone.jpg";
+import wideArt from "@/public/art/leonida-skyline.jpg";
+import tallArt from "@/public/art/leonida-skyline-phone.jpg";
 
-const ART_ALT = "Jason and Lucia at sunset on a Vice City beach, official Grand Theft Auto VI artwork";
+const ART_ALT = "Palm trees and the Vice City skyline across the water at sunset, from official Grand Theft Auto VI artwork";
 
 // Side by side on phones too (two fit a 320px screen).
 const primaryButton =
@@ -13,8 +13,9 @@ const secondaryButton =
   "tap-press inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-white/35 bg-black/35 px-4 text-sm font-bold sm:gap-2 sm:px-6 sm:text-[15px] text-white transition-[background-color,border-color,transform] duration-300 ease-out hover:border-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-white";
 
 /**
- * The home page's opening scene: Rockstar's sunset artwork of Jason and Lucia
- * (a wide crop for computers, a tall one for phones), "Welcome to Leonida",
+ * The home page's opening scene: the background of Rockstar's sunset beach
+ * artwork, palms and the Vice City skyline without the characters (a wide
+ * version for computers, a tall one for phones), "Welcome to Leonida",
  * and the ways in: the map, Snapmatic and the latest stories.
  */
 export function LeonidaHero() {

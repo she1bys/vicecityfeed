@@ -2008,7 +2008,7 @@ html:has(.docked-window) .header-spacer {
   }
 }
 .leonida-hero-art {
-  object-position: 50% 0%;
+  object-position: 50% 40%;
   /* Fade in, then a slow camera tilt, like a game's title screen. The art is
      taller than the scene and only moves up and down, so it never spills
      sideways. */
@@ -2020,7 +2020,7 @@ html:has(.docked-window) .header-spacer {
 }
 @media (min-width: 768px) {
   .leonida-hero-art {
-    object-position: 72% 40%;
+    object-position: 50% 58%;
   }
 }
 @keyframes leonida-tilt {

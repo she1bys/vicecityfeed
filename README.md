@@ -118,6 +118,11 @@ Map & Cover Art Poster", printable version, from rockstargames.com/VI/media).
   free downloads (rockstargames.com/VI/media, "Artwork & Wallpapers"): the
   home page's opening scene, the six "Visit Leonida" postcards and the
   Snapmatic banner, resized for the web and credited "Art © Rockstar Games".
+- The opening scene (`leonida-skyline.jpg`, `leonida-skyline-phone.jpg`) is
+  the background of Rockstar's "Jason and Lucia Beach" artwork without the
+  characters: its left side (palms, skyline, water), mirrored for the wide
+  version. The loading screens still use the full artwork
+  (`leonida-sunset*.jpg`).
 - Poster headings use Anton (`app/fonts/anton.woff2`, SIL Open Font License,
   see `app/fonts/anton-LICENSE`) through the `poster-title` class.
 
